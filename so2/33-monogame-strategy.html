@@ -181,7 +181,7 @@
 <p>Dat is het <strong>Strategy Pattern</strong>: verschillende uitvoeringen van een taak krijgen hetzelfde contract. We gebruiken <strong>compositie</strong>: een haai heeft een bewegingsobject. Ze hoeft geen subklasse zoals <code>StraightShark</code> of <code>DiagonalShark</code> te worden om een andere berekening te gebruiken.</p>
 </div>
 <div class="paragraph">
-<p>Dit sluit aan op <code>IPlayerInput</code> uit les 10. De speler leest bijvoorbeeld <code>IsRight</code> op zijn bediening en verplaatst zich naar rechts als die waarde <code>true</code> is. De haai vraagt haar bewegingsstrategie om een verplaatsing en past die toe. Beide spelobjecten ontvangen hun implementatie via de constructor.</p>
+<p>In les 10 krijgt <code>Player</code> een <code>IPlayerInput</code> via zijn constructor. Bij de toetsenbordbediening leest <code>PlayerInput</code> de meting van de gedeelde <code>InputManager</code>. Als de rechterpijl of de D-toets ingedrukt is, geeft <code>IsRight</code> de waarde <code>true</code> terug en beweegt de speler naar rechts. Op dezelfde manier krijgt de haai een strategie via haar constructor. Ze vraagt die om een verplaatsing en past die zelf toe.</p>
 </div>
 </div>
 <div class="sect2">
@@ -619,9 +619,10 @@ public class GameSettings
     _enemySpawner = new EnemySpawner(sharkFactory,
         _settings.SharkSpawnIntervalInMilliseconds, _settings.MaximumSharkCount);
 
+    var playerInput = new PlayerInput(Context.Input);
     _player = new Player(Context.PlayerTexture,
         new Vector2(0, Context.ScreenHeight / 2),
-        _settings.PlayerSpeedInPixelsPerSecond, _settings.PlayerScale, Context.Input);
+        _settings.PlayerSpeedInPixelsPerSecond, _settings.PlayerScale, playerInput);
     _background = new Background(Context.BackgroundTexture,
         Context.ScreenHeight, _settings.BackgroundSpeedInPixelsPerSecond);
 }</code></pre>

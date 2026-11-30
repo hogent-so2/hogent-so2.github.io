@@ -772,20 +772,39 @@ public interface IPlayerInput
 </div>
 </div>
 <div class="paragraph">
-<p>Laat de bestaande <code>InputManager</code> de toetsenbordbediening voor onze speler leveren. Wijzig de declaratie naar <code>public class InputManager : IPlayerInput</code> en voeg de volgende properties toe. Elke property gebruikt <code>IsKeyDown</code> om de bewaarde toetsenbordmeting te lezen.</p>
+<p><code>InputManager</code> kan vertellen of de D-toets ingedrukt is. Dat D voor Pikachu <strong>naar rechts</strong> betekent, is een keuze in de bediening van dit spel. Die keuze plaatsen we in een aparte klasse, <code>PlayerInput</code>. Ze implementeert <code>IPlayerInput</code> en krijgt de bestaande <code>InputManager</code> via haar constructor.</p>
 </div>
 <div class="listingblock">
-<div class="title">InputManager - toetsen voor de vier richtingen</div>
+<div class="title">Input/PlayerInput.cs</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public bool IsLeft =&gt; IsKeyDown(Keys.Left) || IsKeyDown(Keys.Q);
-public bool IsRight =&gt; IsKeyDown(Keys.Right) || IsKeyDown(Keys.D);
-public bool IsUp =&gt; IsKeyDown(Keys.Up) || IsKeyDown(Keys.Z);
-public bool IsDown =&gt; IsKeyDown(Keys.Down) || IsKeyDown(Keys.S);</code></pre>
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework.Input;
+
+namespace MonoGame_Pikachu.Input;
+
+public class PlayerInput : IPlayerInput
+{
+    private readonly InputManager _inputManager;
+
+    public PlayerInput(InputManager inputManager)
+    {
+        ArgumentNullException.ThrowIfNull(inputManager);
+        _inputManager = inputManager;
+    }
+
+    public bool IsLeft =&gt; _inputManager.IsKeyDown(Keys.Left) || _inputManager.IsKeyDown(Keys.Q);
+    public bool IsRight =&gt; _inputManager.IsKeyDown(Keys.Right) || _inputManager.IsKeyDown(Keys.D);
+    public bool IsUp =&gt; _inputManager.IsKeyDown(Keys.Up) || _inputManager.IsKeyDown(Keys.Z);
+    public bool IsDown =&gt; _inputManager.IsKeyDown(Keys.Down) || _inputManager.IsKeyDown(Keys.S);
+}</code></pre>
 </div>
+</div>
+<div class="paragraph">
+<p>Als we later een andere toets willen gebruiken voor rechts, passen we <code>IsRight</code> in <code>PlayerInput</code> aan. De manier waarop <code>InputManager</code> het toetsenbord uitleest, blijft dezelfde.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_de_dependency_via_de_constructor_ontvangen"><a class="anchor" href="#_de_dependency_via_de_constructor_ontvangen"></a>De dependency via de constructor ontvangen</h3>
+<h3 id="_de_bediening_via_de_constructor_ontvangen"><a class="anchor" href="#_de_bediening_via_de_constructor_ontvangen"></a>De bediening via de constructor ontvangen</h3>
 <div class="paragraph">
 <p>Vervang in <code>Player.cs</code> de import <code>using Microsoft.Xna.Framework.Input;</code> door <code>using MonoGame_Pikachu.Input;</code>. Geef de bediening mee via de constructor en bewaar haar in een veld van het type <code>IPlayerInput</code>.</p>
 </div>
@@ -853,7 +872,16 @@ public bool IsDown =&gt; IsKeyDown(Keys.Down) || IsKeyDown(Keys.S);</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Geef in de constructor van <code>PlayState</code> bij <code>new Player</code> als laatste argument <code>Context.Input</code> mee. Zo gebruikt de speler de inputmanager van deze game. Tijdens het spelen roept de state zoals voorheen <code>_player.Update(gameTime, Context.ScreenWidth, Context.ScreenHeight)</code> aan.</p>
+<p>Voeg ook in <code>PlayState.cs</code> de import <code>using MonoGame_Pikachu.Input;</code> toe. Maak in de constructor de bediening voor de speler aan. Geef haar de manager van deze game mee en geef de bediening op haar beurt aan de speler.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - de toetsenbordbediening meegeven</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var playerInput = new PlayerInput(Context.Input);
+_player = new Player(Context.PlayerTexture,
+    new Vector2(0, Context.ScreenHeight / 2),
+    PLAYER_SPEED_IN_PIX_PER_SEC, PLAYER_SCALE, playerInput);</code></pre>
+</div>
 </div>
 <div class="paragraph">
 <p>Vervang <code>Game1.Update</code>:</p>
@@ -878,7 +906,7 @@ public bool IsDown =&gt; IsKeyDown(Keys.Down) || IsKeyDown(Keys.S);</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>De volgorde is essentieel: eerst de vorige en huidige meting vernieuwen, daarna de state laten vragen stellen. Roep <code>Input.Update</code> niet nog eens in een state of in <code>Draw</code> aan. Dan zou een tweede aanroep de eerste meting overschrijven en kan een nieuwe toetsdruk verdwijnen.</p>
+<p><code>Game1</code> werkt de manager één keer bij, vóór de actieve state aan de beurt komt. Zo kunnen <code>PlayState</code> en <code>PlayerInput</code> dezelfde meting gebruiken. Een tweede aanroep van <code>Input.Update()</code> zou de vorige meting overschrijven, waardoor je een nieuwe toetsdruk kunt missen.</p>
 </div>
 <div class="paragraph">
 <p>Ook tijdens pauze blijft <code>Game1.Update</code> lopen. De invoer wordt dus bijgehouden terwijl de spelwereld stilstaat. Dit blijft polling in de game loop; we maken geen MAUI-events of commands.</p>
@@ -944,7 +972,7 @@ protected bool WasKeyPressed(Keys key) =&gt; Context.Input.WasPressed(key);</cod
 <div class="sect2">
 <h3 id="_testen_of_de_bediening_vervangbaar_is"><a class="anchor" href="#_testen_of_de_bediening_vervangbaar_is"></a>Testen of de bediening vervangbaar is</h3>
 <div class="paragraph">
-<p>We testen of we Pikachu een andere bediening kunnen geven zonder <code>Player.Update</code> te wijzigen. Tot nu toe bepaalt <code>InputManager</code> de waarde van <code>IsRight</code> door de rechterpijl en de D-toets te controleren. Voor de proef maken we een tweede bediening, <code>FixedPlayerInput</code>. Bij het aanmaken kiezen we welke richtingen <code>true</code> zijn. Die waarden blijven tijdens het spel gelijk.</p>
+<p>We testen of we Pikachu een andere bediening kunnen geven zonder <code>Player.Update</code> te wijzigen. Normaal bepaalt <code>PlayerInput</code> de waarde van <code>IsRight</code> aan de hand van de rechterpijl en de D-toets. Voor de proef maken we een tweede bediening, <code>FixedPlayerInput</code>. Bij het aanmaken kiezen we welke richtingen <code>true</code> zijn. Die waarden blijven tijdens het spel gelijk.</p>
 </div>
 <div class="paragraph">
 <p>Als we alleen <code>IsRight</code> op <code>true</code> zetten, verwachten we dat Pikachu naar rechts beweegt terwijl je alle bewegingstoetsen loslaat.</p>
@@ -964,21 +992,18 @@ public class FixedPlayerInput : IPlayerInput
 </div>
 </div>
 <div class="paragraph">
-<p>Voeg <code>using MonoGame_Pikachu.Input;</code> toe bovenaan <code>PlayState.cs</code>. Zet de volgende regel in de constructor van <code>PlayState</code>, net vóór je de speler aanmaakt.</p>
+<p>Vervang in de constructor van <code>PlayState</code> de regel die <code>playerInput</code> aanmaakt tijdelijk door de volgende regel.</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var testInput = new FixedPlayerInput { IsRight = true };</code></pre>
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var playerInput = new FixedPlayerInput { IsRight = true };</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Geef <code>testInput</code> mee aan <code>Player</code> in plaats van <code>Context.Input</code>. Het menu en de pauzetoets gebruiken nog steeds de gewone <code>InputManager</code>.</p>
+<p>Start het spel met Enter en laat de bewegingstoetsen los. Pikachu loopt vanzelf naar rechts. Ook als je onderweg op de linkerpijl drukt, loopt hij verder naar rechts. Je hebt één regel in <code>PlayState</code> gewijzigd en dezelfde <code>Player.Update</code> werkt met beide bedieningen. Het menu en de pauzetoets gebruiken nog steeds de gedeelde <code>InputManager</code>.</p>
 </div>
 <div class="paragraph">
-<p>Start het spel met Enter en laat de bewegingstoetsen los. Pikachu loopt vanzelf naar rechts. Ook als je onderweg op de linkerpijl drukt, loopt hij verder naar rechts. Zo zie je dat <code>PlayState</code> de bediening kan vervangen terwijl dezelfde code in <code>Player.Update</code> de beweging uitvoert.</p>
-</div>
-<div class="paragraph">
-<p>Geef na de proef weer <code>Context.Input</code> mee aan <code>Player</code> om Pikachu met het toetsenbord te besturen.</p>
+<p>Zet na de proef de regel met <code>new PlayerInput(Context.Input)</code> terug om Pikachu weer met het toetsenbord te besturen.</p>
 </div>
 </div>
 </div>
