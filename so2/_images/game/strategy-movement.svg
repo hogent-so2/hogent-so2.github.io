@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 455" width="920" height="455" role="img" aria-labelledby="title desc">
+  <title id="title">Een haai gebruikt een bewegingsstrategie</title>
+  <desc id="desc">Shark bewaart een IMovementStrategy en past de berekende verplaatsing toe. StraightMovementStrategy en DiagonalMovementStrategy implementeren die interface.</desc>
+  <defs>
+    <marker id="reference" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L10 6 L1 11" fill="none" stroke="#405a79" stroke-width="2"/>
+    </marker>
+    <marker id="implementation" markerWidth="20" markerHeight="20" refX="18" refY="10" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L18 10 L1 19 Z" fill="white" stroke="#405a79" stroke-width="2"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Segoe UI', Arial, sans-serif; fill: #243345; }
+    .name { font-size: 18px; font-weight: 600; }
+    .member { font-family: Consolas, monospace; font-size: 15px; }
+    .label { font-size: 16px; }
+    .box { fill: white; stroke: #7489a3; stroke-width: 1.6; }
+    .rule { stroke: #b6c3d2; }
+    .relation { fill: none; stroke: #405a79; stroke-width: 2; }
+  </style>
+  <rect width="920" height="455" fill="white"/>
+
+  <rect class="box" x="25" y="25" width="310" height="170" rx="4"/>
+  <rect x="26" y="26" width="308" height="44" rx="3" fill="#e8f4f0"/>
+  <text class="name" x="180" y="55" text-anchor="middle">Shark</text>
+  <line class="rule" x1="25" y1="70" x2="335" y2="70"/>
+  <text class="member" x="45" y="100">_movementStrategy</text>
+  <text class="member" x="45" y="128">Update(gameTime, height)</text>
+  <text class="label" x="45" y="160">Past de verplaatsing toe</text>
+  <text class="label" x="45" y="183">op haar eigen positie</text>
+
+  <rect class="box" x="535" y="25" width="360" height="170" rx="4"/>
+  <rect x="536" y="26" width="358" height="44" rx="3" fill="#f0eafa"/>
+  <text class="name" x="715" y="55" text-anchor="middle">IMovementStrategy</text>
+  <line class="rule" x1="535" y1="70" x2="895" y2="70"/>
+  <text class="label" x="555" y="100">«interface»</text>
+  <text class="member" x="555" y="130">GetDisplacement(speed,</text>
+  <text class="member" x="555" y="155">    elapsedSeconds) : Vector2</text>
+  <path class="relation" d="M335 110 H535" marker-end="url(#reference)"/>
+  <text class="label" x="435" y="94" text-anchor="middle">gebruikt</text>
+  <text class="label" x="511" y="134">1</text>
+
+  <path class="relation" stroke-dasharray="6 4" d="M285 305 V250 H715"/>
+  <path class="relation" stroke-dasharray="6 4" d="M715 305 V195" marker-end="url(#implementation)"/>
+  <text class="label" x="735" y="245">implementeren</text>
+
+  <rect class="box" x="120" y="305" width="330" height="125" rx="4"/>
+  <rect x="121" y="306" width="328" height="44" rx="3" fill="#eaf1f9"/>
+  <text class="name" x="285" y="335" text-anchor="middle">StraightMovementStrategy</text>
+  <line class="rule" x1="120" y1="350" x2="450" y2="350"/>
+  <text class="member" x="140" y="380">GetDisplacement(...)</text>
+  <text class="label" x="140" y="409">Berekent recht naar links</text>
+
+  <rect class="box" x="535" y="305" width="360" height="125" rx="4"/>
+  <rect x="536" y="306" width="358" height="44" rx="3" fill="#eaf1f9"/>
+  <text class="name" x="715" y="335" text-anchor="middle">DiagonalMovementStrategy</text>
+  <line class="rule" x1="535" y1="350" x2="895" y2="350"/>
+  <text class="member" x="555" y="380">GetDisplacement(...)</text>
+  <text class="label" x="555" y="409">Berekent schuin naar links en beneden</text>
+</svg>

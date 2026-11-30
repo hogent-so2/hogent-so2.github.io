@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Objectgeoriënteerd programmeren :: Softwareontwerp 2 (BETA)</title>
+    <title>Les 10 — Spelobjecten, invoer en samenwerking :: Softwareontwerp 2 (BETA)</title>
     <meta name="generator" content="Antora 3.1.14">
     <link rel="stylesheet" href="../_/css/site.css">
   </head>
@@ -99,10 +99,10 @@
     <a class="nav-link" href="31-monogame-statemachine.html">State pattern</a>
   </li>
       <li class="nav-item is-active is-current-page" data-depth="2">
-    <a class="nav-link" href="32-monogame-more_oo.html">Objectgeoriënteerd</a>
+    <a class="nav-link" href="32-monogame-more_oo.html">Spelobjecten en samenwerking</a>
   </li>
       <li class="nav-item is-active" data-depth="2">
-    <a class="nav-link" href="33-monogame-strategy.html">Strategy</a>
+    <a class="nav-link" href="33-monogame-strategy.html">Gedrag en gebeurtenissen</a>
   </li>
 </ul>
   </li>
@@ -132,7 +132,7 @@
   <ul>
     <li><a href="01-klassen-objecten.html">Softwareontwerp 2</a></li>
     <li>MonoGame</li>
-    <li><a href="32-monogame-more_oo.html">Objectgeoriënteerd</a></li>
+    <li><a href="32-monogame-more_oo.html">Spelobjecten en samenwerking</a></li>
   </ul>
 </nav>
 </div>
@@ -141,1153 +141,1354 @@
   <div class="toc-menu"></div>
 </aside>
 <article class="doc">
-<h1 class="page">Objectgeoriënteerd programmeren</h1>
+<h1 class="page">Les 10 — Spelobjecten, invoer en samenwerking</h1>
 <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>We vertrekken vanuit de code van vorige week. In de vorige les hebben we een <strong>state machine</strong> geïntroduceerd:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>MenuState</code></p>
-</li>
-<li>
-<p><code>PlayState</code></p>
-</li>
-<li>
-<p><code>PauseState</code></p>
-</li>
-<li>
-<p><code>GameOverState</code></p>
-</li>
-</ul>
+<p>We vertrekken van de werkende Pikachu-game uit <strong>les 9</strong>, het vorige hoofdstuk. <code>Game1</code> delegeert naar een actieve state en <code>PlayState</code> bewaart één speelsessie. We verdelen nu de gegevens en het gedrag binnen die speelsessie over samenwerkende objecten.</p>
 </div>
 <div class="paragraph">
-<p>Elke state bevat zijn eigen gedrag (<code>Update</code> en <code>Draw</code>). <code>Game1</code> delegeert enkel nog naar de actieve state.</p>
+<p>Start met je eigen versie of met <a href="https://github.com/hogent-so2/software-ontwerp-2-source/tree/main/MonoGame/SO2_Les09_MonoGame_State">de referentie van les 9</a>.</p>
 </div>
 <div class="paragraph">
-<p>Hoewel dit al een duidelijke verbetering was, zit er nog steeds veel logica rechtstreeks in MonoGame-objecten:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>Keyboard.GetState()</code></p>
-</li>
-<li>
-<p><code>Content.Load</code></p>
-</li>
-<li>
-<p><code>SpriteBatch.Draw</code></p>
-</li>
-<li>
-<p><code>Vector2</code> creatie overal in de code</p>
-</li>
-<li>
-<p>constanten verspreid doorheen de code</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>In deze les gaan we de code <strong>verder objectgeoriënteerd structureren</strong>.</p>
-</div>
-<div class="paragraph">
-<p>We willen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>verantwoordelijkheden beter scheiden</p>
-</li>
-<li>
-<p>MonoGame afhankelijkheden isoleren</p>
-</li>
-<li>
-<p>objecten modelleren</p>
-</li>
-<li>
-<p>objectcreatie centraliseren</p>
-</li>
-<li>
-<p>configuratie centraliseren</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>We introduceren hiervoor een aantal nieuwe concepten, alsook houden we in gedachten dat we de MonoGame-objecten zoveel mogelijk willen verbergen achter onze eigen klassen om onze code los te koppelen van het framework.</p>
-</div>
-<div class="admonitionblock important">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-important" title="Important"></i>
-</td>
-<td class="content">
-<div class="paragraph">
-<p>De code hieronder toont <strong>één mogelijke implementatie</strong> van het ontwerp dat we bespreken.</p>
-</div>
-<div class="paragraph">
-<p>Neem deze dus niet zomaar over.
-Denk na over de gemaakte keuzes en hoe ze passen binnen de architectuur.</p>
-</div>
-<div class="paragraph">
-<p>In softwareontwerp bestaan er vaak meerdere correcte oplossingen.</p>
-</div>
-</td>
-</tr>
-</table>
+<p>Bij pauze bewaart <code>PauseState</code> de huidige speelsessie. Een nieuw spel maakt nieuwe spelgegevens. <code>Draw</code> tekent de bewaarde toestand van de wereld.</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_input_detecteren"><a class="anchor" href="#_input_detecteren"></a>Input detecteren</h2>
+<h2 id="vaste-basis"><a class="anchor" href="#vaste-basis"></a>Van een positie naar een spelobject</h2>
 <div class="sectionbody">
+<div class="sect2">
+<h3 id="_de_gegevens_van_één_haai"><a class="anchor" href="#_de_gegevens_van_één_haai"></a>De gegevens van één haai</h3>
 <div class="paragraph">
-<p>MonoGame gebruikt:</p>
+<p>In de vorige les bewaart <code>PlayState</code> de posities van de haaien in <code>_enemyPositions</code>. Diezelfde klasse berekent hun beweging, tekent de afbeeldingen en verwijdert haaien die buiten beeld zijn. De state bevat daardoor zowel het gedrag van één haai als het beheer van alle haaien samen.</p>
+</div>
+<div class="paragraph">
+<p>In de referentieversie gebruiken we beweging per seconde, schalen <code>0.75f</code> en <code>0.30f</code>, een interval van <code>3000</code> milliseconden en maximaal acht haaien. Neem bij een eigen versie je werkende instellingen mee. De herhalende achtergrond en willekeurige spawnhoogte uit de oefeningen blijven behouden als je die maakte.</p>
+</div>
+<div class="paragraph">
+<p>Bij één haai horen een positie, een texture, een schaal en een snelheid. We kunnen deze gegevens en de bijbehorende berekeningen samenbrengen in een klasse <code>Shark</code>. Iedere haai bewaart dan haar eigen positie en berekent haar eigen verplaatsing. De texture kan nog steeds gedeeld worden: meerdere haaien gebruiken dezelfde afbeelding, maar hebben elk hun eigen positie.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_verantwoordelijkheden_verdelen"><a class="anchor" href="#_verantwoordelijkheden_verdelen"></a>Verantwoordelijkheden verdelen</h3>
+<div class="paragraph">
+<p>De speler en achtergrond hebben ook een positie, texture en schaal en kunnen getekend worden. Dat gemeenschappelijke deel brengen we onder in <code>Sprite</code>. <code>Shark</code> erft die gegevens en het tekenen en voegt haar eigen beweging toe. <code>EnemySpawner</code> maakt een haai zodra het tijd is en er plaats is. <code>PlayState</code> voegt die haai toe aan de collectie van de speelsessie.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Object</th>
+<th class="tableblock halign-left valign-top">Verantwoordelijkheid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Sprite</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bewaart texture, positie en schaal en verzorgt het tekenen van één afbeelding.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Shark</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Kent haar snelheid, beweegt naar links en kan bepalen of ze volledig links verdwenen is.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>EnemySpawner</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Houdt de verstreken tijd bij en maakt op het juiste moment een haai aan de rechterrand.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>PlayState</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Beheert de collectie en vraagt de haaien om te bewegen en te tekenen.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Game1</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Beheert de MonoGame-levenscyclus, gedeelde resources en de actieve state.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><strong>Information Expert</strong> helpt ons de berekening plaatsen bij het object dat de gegevens kent. Dat betekent niet dat een haai zichzelf uit de collectie moet verwijderen: ze kent die collectie niet. <code>PlayState</code> stelt de vraag en beslist vervolgens over het verwijderen.</p>
+</div>
+<div class="imageblock">
+<div class="content">
+<img src="_images/game/oo-sprites.svg" alt="Klassendiagram met de overerving van Shark naar Sprite en de verwijzing van PlayState naar zijn haaien.">
+</div>
+<div class="title">Figure 1. Shark is een Sprite; PlayState bewaart een collectie Shark</div>
+</div>
+<div class="paragraph">
+<p>De driehoek wijst naar de basisklasse: een <code>Shark</code> is een <code>Sprite</code>. De gewone pijl toont een andere relatie: <code>PlayState</code> bewaart verwijzingen naar nul of meer haaien (<code>0..*</code>). De state erft dus niet van de spelobjecten die ze beheert.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_gemeenschappelijke_sprite"><a class="anchor" href="#_de_gemeenschappelijke_sprite"></a>De gemeenschappelijke Sprite</h3>
+<div class="paragraph">
+<p>Een haai, de speler en een achtergrond gebruiken allemaal een texture op een positie met een schaal. We bundelen eerst dat beperkte gemeenschappelijke deel. De snelheid hoort nog niet in <code>Sprite</code>: een afbeelding hoeft niet te bewegen en verschillende objecten kunnen op een andere manier bewegen.</p>
+</div>
+<div class="paragraph">
+<p>Maak de map <code>GameObjects</code> en voeg deze abstracte klasse toe. We maken geen losse algemene sprite; concrete klassen bepalen wat een object in de game betekent.</p>
 </div>
 <div class="listingblock">
+<div class="title">GameObjects/Sprite.cs</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">Keyboard.GetState().IsKeyDown(Keys.P)</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Het probleem met deze code is dat zolang een toets ingedrukt blijft, blijft deze <code>true</code>.</p>
-</div>
-<div class="paragraph">
-<p>Voor veel gameplay acties willen we echter de actie slechts één keer uitvoeren wanneer de toets net werd ingedrukt.</p>
-</div>
-<div class="paragraph">
-<p>Voorbeeld:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>menu starten</p>
-</li>
-<li>
-<p>pauze togglen</p>
-</li>
-<li>
-<p>schieten</p>
-</li>
-<li>
-<p>interactie</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Als we de vorige keyboard state bijhouden, dan kunnen we deze vergelijken met de huidige state. Op deze manier weten we of een toets nieuw ingedrukt is.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private KeyboardState _previous;
-private KeyboardState _current;</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Elke frame (de <code>update</code> method):</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">_previous = _current;
-_current = Keyboard.GetState();</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Daarna kunnen wij deze states bevragen en weten of de toets nieuw ingedrukt is:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public bool WasKeyJustPressed(Keys key)
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame_Pikachu.Extensions;
+
+namespace MonoGame_Pikachu.GameObjects;
+
+public abstract class Sprite
 {
-    return _current.IsKeyDown(key) &amp;&amp;
-           !_previous.IsKeyDown(key);
+    protected Texture2D Texture { get; }
+    public Vector2 Position { get; private set; }
+    public float Scale { get; }
+    public float Width =&gt; Texture.Width * Scale;
+    public float Height =&gt; Texture.Height * Scale;
+
+    protected Sprite(Texture2D texture, Vector2 position, float scale)
+    {
+        ArgumentNullException.ThrowIfNull(texture);
+        if (scale &lt;= 0)
+            throw new ArgumentOutOfRangeException(nameof(scale));
+
+        Texture = texture;
+        Position = position;
+        Scale = scale;
+    }
+
+    protected void Move(float deltaX, float deltaY)
+        =&gt; Position += new Vector2(deltaX, deltaY);
+
+    protected void SetPosition(Vector2 position)
+        =&gt; Position = position;
+
+    public virtual void Draw(SpriteBatch spriteBatch)
+        =&gt; spriteBatch.Draw(Texture, Position, Scale);
 }</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Dit is een typisch probleem in MonoGame.</p>
+<p><code>Position</code> heeft een private setter. Afgeleide klassen gebruiken <code>Move(deltaX, deltaY)</code> om de positie te veranderen. Zo verplaatst <code>Move(-10, 0)</code> een sprite tien pixels naar links vanaf haar huidige positie. Met <code>SetPosition</code> geven ze een nieuwe positie op. <code>Width</code> en <code>Height</code> volgen uit de texture en de schaal.</p>
 </div>
 <div class="paragraph">
-<p>We gaan dit echter niet rechtstreeks in onze game code plaatsen, maar isoleren via het <a href="https://refactoring.guru/design-patterns/facade"><strong>Facade Pattern</strong></a>.</p>
+<p>De gedeelde texture wordt doorgegeven, niet opnieuw geladen. Een sprite beheert de positie van één object, maar is niet de eigenaar van de gedeelde content. <code>Draw</code> gebruikt de schaal-overload van <code>SpriteBatchExtensions</code> uit les 8. <code>Begin</code>, <code>End</code> en <code>Clear</code> blijven bij <code>Game1</code>.</p>
+</div>
+<div class="paragraph">
+<p><code>Sprite</code> krijgt geen algemene <code>Update</code>. Voor tekenen hebben we een gedeelde afspraak, maar het bijwerken verschilt per object. Een haai zwemt vanzelf naar links. De speler beweegt wanneer je een toets indrukt en moet binnen het venster blijven.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_shark_laten_bewegen"><a class="anchor" href="#_een_shark_laten_bewegen"></a>Een Shark laten bewegen</h3>
+<div class="paragraph">
+<p>Een haai kent haar eigen positie, geschaalde breedte en snelheid. Daardoor kan zij zelf haar verplaatsing berekenen en vertellen wanneer zij volledig buiten beeld is. De spawnlimiet en spawnteller blijven buiten deze klasse.</p>
+</div>
+<div class="listingblock">
+<div class="title">GameObjects/Shark.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace MonoGame_Pikachu.GameObjects;
+
+public class Shark : Sprite
+{
+    public float Speed { get; }
+    public bool IsOutsideLeftEdge =&gt; Position.X + Width &lt;= 0;
+
+    public Shark(Texture2D texture, Vector2 position, float speed, float scale)
+        : base(texture, position, scale)
+    {
+        if (speed &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(speed));
+
+        Speed = speed;
+    }
+
+    public void Update(GameTime gameTime)
+    {
+        float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        Move(-Speed * elapsedSeconds, 0);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>Speed</code> betekent pixels per seconde. Daarom vermenigvuldigen we met <code>ElapsedGameTime.TotalSeconds</code>. Bij een haai met snelheid <code>120</code> levert een update van een halve seconde een verplaatsing van <code>60</code> pixels naar links op.</p>
+</div>
+<div class="paragraph">
+<p><code>IsOutsideLeftEdge</code> onderzoekt de rechterkant van de haai. Een negatieve X-positie betekent alleen dat de linkerkant buiten beeld is; de afbeelding kan nog gedeeltelijk zichtbaar zijn.</p>
+</div>
+<div class="paragraph">
+<p>Een haai op <code>X = -20</code> met een breedte van <code>50</code> pixels heeft haar rechterrand op <code>30</code>. Ze is dus nog gedeeltelijk zichtbaar. Pas wanneer de rechterrand op of voorbij de linkerrand van het venster ligt, geeft <code>IsOutsideLeftEdge</code> de waarde <code>true</code> terug.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_collectie_en_de_spawncode_omzetten"><a class="anchor" href="#_de_collectie_en_de_spawncode_omzetten"></a>De collectie en de spawncode omzetten</h3>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.GameObjects;</code> toe in <code>PlayState.cs</code>. Vervang de lijst met posities door:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - collectie van haaien</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private readonly List&lt;Shark&gt; _sharks = new();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Verwijder een eventuele oude initialisatie van <code>_enemyPositions</code> uit de constructor; de nieuwe lijst krijgt hier al een waarde. Neem de volgende wijzigingen samen over voordat je bouwt. Zo verwijst geen methode meer naar de oude lijst.</p>
+</div>
+<div class="paragraph">
+<p>Vervang <code>UpdateEnemyPositions</code> door onderstaande methode. Vervang in <code>PlayState.Update</code> ook de aanroep <code>UpdateEnemyPositions(elapsedSeconds)</code> door <code>UpdateEnemies(gameTime)</code>.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - haaien bijwerken</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void UpdateEnemies(GameTime gameTime)
+{
+    foreach (var shark in _sharks)
+        shark.Update(gameTime);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>PlayState</code> verdeelt het werk. Ze kent de formule voor de haaibeweging niet meer. Iedere haai ontvangt dezelfde verstreken tijd en werkt haar eigen positie bij.</p>
+</div>
+<div class="paragraph">
+<p>Vervang daarna de opruimmethode. Achterwaarts verwijderen behoudt dezelfde betekenis als in les 8.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - haaien verwijderen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void RemoveEnemiesOutsideWindow()
+{
+    for (var index = _sharks.Count - 1; index &gt;= 0; index--)
+    {
+        if (_sharks[index].IsOutsideLeftEdge)
+            _sharks.RemoveAt(index);
+    }
+}</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_enemyspawner_voor_de_speelsessie"><a class="anchor" href="#_een_enemyspawner_voor_de_speelsessie"></a>Een EnemySpawner voor de speelsessie</h3>
+<div class="paragraph">
+<p>Drie seconden na het vorige spawnmoment mag er een haai bijkomen, zolang er minder dan acht haaien zijn. De timer, het interval en de limiet horen bij die ene beslissing. Breng ze samen in <code>EnemySpawner</code>. De spawner krijgt het aantal aanwezige haaien van <code>PlayState</code> en kiest de beginpositie van de nieuwe haai.</p>
+</div>
+<div class="listingblock">
+<div class="title">Spawning/EnemySpawner.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame_Pikachu.GameObjects;
+
+namespace MonoGame_Pikachu.Spawning;
+
+public class EnemySpawner
+{
+    private const float ENEMY_SPEED_IN_PIX_PER_SEC = 120f;
+    private const float SHARK_SCALE = 0.30f;
+    private const int ENEMY_SPAWNTIME_IN_MS = 3000;
+    private const int MAX_ENEMY_COUNT = 8;
+
+    private readonly Texture2D _sharkTexture;
+    private double _elapsedMilliseconds;
+
+    public EnemySpawner(Texture2D sharkTexture)
+    {
+        ArgumentNullException.ThrowIfNull(sharkTexture);
+        _sharkTexture = sharkTexture;
+    }
+
+    public Shark? SpawnIfDue(GameTime gameTime, int activeEnemyCount, int screenWidth, int screenHeight)
+    {
+        _elapsedMilliseconds += gameTime.ElapsedGameTime.TotalMilliseconds;
+        if (_elapsedMilliseconds &lt; ENEMY_SPAWNTIME_IN_MS)
+            return null;
+
+        // Ook bij een volle lijst begint een nieuw interval.
+        _elapsedMilliseconds = 0;
+        if (activeEnemyCount &gt;= MAX_ENEMY_COUNT)
+            return null;
+
+        float maximumY = screenHeight - _sharkTexture.Height * SHARK_SCALE;
+        float spawnY = Random.Shared.NextSingle() * maximumY;
+        return new Shark(_sharkTexture, new Vector2(screenWidth, spawnY),
+            ENEMY_SPEED_IN_PIX_PER_SEC, SHARK_SCALE);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>Shark?</code> betekent dat de methode een haai of <code>null</code> kan teruggeven. Na twee seconden is het nog te vroeg en krijgt de state <code>null</code>. Na drie seconden begint het volgende interval. Staan er op dat moment acht haaien in beeld, dan slaat de spawner die beurt over.</p>
+</div>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Spawning;</code> toe bovenaan <code>PlayState.cs</code> en voeg het veld <code>private readonly EnemySpawner _enemySpawner;</code> toe aan de klasse. Maak de spawner één keer aan in de constructor, zodat dezelfde timer van update tot update verder loopt.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - spawner aanmaken</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">_enemySpawner = new EnemySpawner(Context.SharkTexture);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Verwijder uit <code>PlayState</code> de oude methode <code>SpawnEnemyIfNeeded</code>, het veld <code>_elapsedTimeForSpawn</code> en de initialisatie van die teller in de constructor. De vier constanten voor haaisnelheid, schaal, interval en maximumaantal staan nu in <code>EnemySpawner</code> en kunnen ook weg uit <code>PlayState</code>. Vervang in <code>PlayState.Update</code> de oude aanroep <code>SpawnEnemyIfNeeded(gameTime)</code> door het volgende fragment.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - een nieuwe haai toevoegen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var shark = _enemySpawner.SpawnIfDue(gameTime, _sharks.Count, Context.ScreenWidth, Context.ScreenHeight);
+if (shark != null)
+    _sharks.Add(shark);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>PlayState</code> bezit de lijst. Alleen wanneer de spawner een haai teruggeeft, voegt de state haar toe.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_haaien_tekenen"><a class="anchor" href="#_de_haaien_tekenen"></a>De haaien tekenen</h3>
+<div class="paragraph">
+<p>In het referentieproject van les 9 roept <code>PlayState.Draw</code> de helper <code>DrawEnemies</code> aan. Vervang de lus in die helper door de volgende lus. Heb je de cursus gevolgd en staat de lus rechtstreeks in <code>PlayState.Draw</code>, vervang haar dan daar.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - de haaien tekenen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">foreach (var shark in _sharks)
+    shark.Draw(spriteBatch);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De haai krijgt de bestaande tekenbatch mee. Start het spel. De haaien verschijnen, zwemmen en verdwijnen op dezelfde manier als in les 9.</p>
+</div>
+<div class="paragraph">
+<p>De oude lijst <code>_enemyPositions</code> en de methode <code>UpdateEnemyPositions</code> zijn nu volledig vervangen. Het spel gedraagt zich hetzelfde, maar de gegevens en het gedrag van één haai staan samen in <code>Shark</code>. Dat is <strong>High Cohesion</strong>: de leden van de klasse werken aan dezelfde taak. Een haai krijgt alleen haar texture, positie, snelheid en schaal mee. Ze heeft geen toegang tot het menu, het toetsenbord of de volledige <code>Game1</code> nodig.</p>
+</div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_keyboardfacade"><a class="anchor" href="#_keyboardfacade"></a>KeyboardFacade</h2>
+<h2 id="speler-achtergrond"><a class="anchor" href="#speler-achtergrond"></a>Een Player en een Background</h2>
 <div class="sectionbody">
+<div class="sect2">
+<h3 id="_de_speler_beheert_zijn_beweging_en_positie"><a class="anchor" href="#_de_speler_beheert_zijn_beweging_en_positie"></a>De speler beheert zijn beweging en positie</h3>
 <div class="paragraph">
-<p>We willen MonoGame code scheiden van onze eigen code.</p>
-</div>
-<div class="paragraph">
-<p>Daarom introduceren we:</p>
+<p>Verplaats de bewegingscode uit les 9 naar <code>Player</code>. Die kent zijn snelheid, positie en afmetingen. Hij leest het toetsenbord en verplaatst zich voor elke ingedrukte pijltoets of overeenkomstige letter met <code>Move</code>, de methode die hij van <code>Sprite</code> erft.</p>
 </div>
 <div class="listingblock">
+<div class="title">GameObjects/Player.cs</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public static class KeyboardFacade
-{
-    private static KeyboardState _previous;
-    private static KeyboardState _current;
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 
-    public static void Update()
+namespace MonoGame_Pikachu.GameObjects;
+
+public class Player : Sprite
+{
+    public float Speed { get; }
+
+    public Player(Texture2D texture, Vector2 position, float speed, float scale)
+        : base(texture, position, scale)
+    {
+        if (speed &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(speed));
+
+        Speed = speed;
+    }
+
+    public void Update(GameTime gameTime, int screenWidth, int screenHeight)
+    {
+        var keyboard = Keyboard.GetState();
+        float distance = Speed * (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+        if (keyboard.IsKeyDown(Keys.Right) || keyboard.IsKeyDown(Keys.D))
+            Move(distance, 0);
+        if (keyboard.IsKeyDown(Keys.Left) || keyboard.IsKeyDown(Keys.Q))
+            Move(-distance, 0);
+        if (keyboard.IsKeyDown(Keys.Up) || keyboard.IsKeyDown(Keys.Z))
+            Move(0, -distance);
+        if (keyboard.IsKeyDown(Keys.Down) || keyboard.IsKeyDown(Keys.S))
+            Move(0, distance);
+
+        float maximumX = Math.Max(0, screenWidth - Width);
+        float maximumY = Math.Max(0, screenHeight - Height);
+        SetPosition(new Vector2(
+            MathHelper.Clamp(Position.X, 0, maximumX),
+            MathHelper.Clamp(Position.Y, 0, maximumY)));
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De vier <code>if</code>-blokken werken op dezelfde toetsenbordmeting. Houd je rechts en boven tegelijk ingedrukt, dan voert de speler beide verplaatsingen uit. Pas daarna begrenst hij zijn positie, zoals in les 9.</p>
+</div>
+<div class="paragraph">
+<p>De afbeelding moet binnen het venster passen. <code>Math.Max</code> voorkomt een negatief klembereik bij een te groot object, maar maakt zo&#8217;n afbeelding niet kleiner. Controleer dus ook je schaal en vensterafmetingen.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_achtergrond_heeft_eigen_gedrag"><a class="anchor" href="#_de_achtergrond_heeft_eigen_gedrag"></a>De achtergrond heeft eigen gedrag</h3>
+<div class="paragraph">
+<p>Een achtergrond heeft een andere taak: ze schuift door en tekent twee aansluitende tegels. Bij de speler zou dat gedrag niet passen. De overeenkomst is beperkt tot de gegevens en tekenafspraak van <code>Sprite</code>.</p>
+</div>
+<div class="paragraph">
+<p>Onderstaande klasse neemt de herhalende achtergrond uit de Could-oefening over. Had je één vaste afbeelding, dan kun je eerst alleen het tekenen naar een eigen klasse verplaatsen.</p>
+</div>
+<div class="listingblock">
+<div class="title">GameObjects/Background.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame_Pikachu.Extensions;
+
+namespace MonoGame_Pikachu.GameObjects;
+
+public class Background : Sprite
+{
+    public float Speed { get; }
+
+    public Background(Texture2D texture, int screenHeight, float speed)
+        : base(texture, Vector2.Zero, (float)screenHeight / texture.Height)
+    {
+        if (speed &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(speed));
+
+        Speed = speed;
+    }
+
+    public void Update(GameTime gameTime)
+    {
+        float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        Move(-Speed * elapsedSeconds, 0);
+
+        while (Position.X &lt;= -Width)
+            Move(Width, 0);
+    }
+
+    public override void Draw(SpriteBatch spriteBatch)
+    {
+        base.Draw(spriteBatch);
+        spriteBatch.Draw(Texture, Position + new Vector2(Width, 0), Scale);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>base.Draw</code> tekent de eerste tegel; de tweede begint precies één geschaalde breedte verder. De positie verandert uitsluitend in <code>Update</code>. Tijdens pauze blijven beide tegels op dezelfde plaats getekend worden.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_objecten_aansluiten"><a class="anchor" href="#_de_objecten_aansluiten"></a>De objecten aansluiten</h3>
+<div class="paragraph">
+<p>Voeg deze velden toe aan <code>PlayState</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - speler en achtergrond</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private readonly Player _player;
+private readonly Background _background;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vervang in de constructor de initialisatie van de oude spelerpositie, achtergrondpositie en achtergrondschaling door:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - objecten voor de speelsessie</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">_player = new Player(Context.PlayerTexture,
+    new Vector2(0, Context.ScreenHeight / 2),
+    PLAYER_SPEED_IN_PIX_PER_SEC, PLAYER_SCALE);
+_background = new Background(Context.BackgroundTexture,
+    Context.ScreenHeight, BACKGROUND_SPEED_IN_PIX_PER_SEC);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Verwijder de velden <code>_playerPosition</code>, <code>_backgroundPosition</code> en <code>_backgroundScale</code> en de oude helpers <code>UpdatePlayerPosition</code>, <code>KeepPlayerInsideWindow</code> en <code>UpdateBackgroundPosition</code>. <code>PlayState</code> geeft de verstreken speeltijd en de vensterafmetingen door aan <code>Player.Update</code>. De pauzetoets blijft bij de state, want die regelt de overgang naar <code>PauseState</code>.</p>
+</div>
+<div class="paragraph">
+<p>Vervang <code>Update</code> en <code>Draw</code> door de volgende twee methoden. Verwijder tegelijk <code>DrawBackground</code> en, als je ze hebt, <code>DrawPlayer</code> en <code>DrawEnemies</code> uit <code>PlayState</code>. De spelobjecten nemen hun tekenwerk over.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - speler en achtergrond bijwerken</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public override void Update(GameTime gameTime)
+{
+    _background.Update(gameTime);
+    _player.Update(gameTime, Context.ScreenWidth, Context.ScreenHeight);
+    UpdateEnemies(gameTime);
+    RemoveEnemiesOutsideWindow();
+
+    var shark = _enemySpawner.SpawnIfDue(gameTime, _sharks.Count, Context.ScreenWidth, Context.ScreenHeight);
+    if (shark != null)
+        _sharks.Add(shark);
+
+    if (IsKeyDown(Keys.P))
+        Context.ChangeState(new PauseState(Context, this));
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - speler en achtergrond tekenen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public override void Draw(GameTime gameTime, SpriteBatch spriteBatch)
+{
+    _background.Draw(spriteBatch);
+    _player.Draw(spriteBatch);
+
+    foreach (var shark in _sharks)
+        shark.Draw(spriteBatch);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De pauzestate bewaart nog steeds dezelfde <code>PlayState</code>. Ze laat die wereld wel tekenen, maar roept haar <code>Update</code> niet aan. Daardoor blijven speler, haaien en achtergrond stilstaan. Iedere <code>Draw</code> gebruikt de tekenbatch die <code>Game1</code> heeft geopend en verandert geen posities of andere spelgegevens.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="inputmanager"><a class="anchor" href="#inputmanager"></a>Invoer verwerken met een InputManager</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_een_toets_vasthouden_is_niet_hetzelfde_als_opnieuw_drukken"><a class="anchor" href="#_een_toets_vasthouden_is_niet_hetzelfde_als_opnieuw_drukken"></a>Een toets vasthouden is niet hetzelfde als opnieuw drukken</h3>
+<div class="paragraph">
+<p>Een ingedrukte richtingstoets moet iedere update beweging opleveren. Een toets waarmee we een instelling omschakelen, moet meestal één actie per nieuwe toetsdruk opleveren. <code>IsKeyDown</code> is in beide gevallen waar zolang de toets ingedrukt blijft.</p>
+</div>
+<div class="paragraph">
+<p>Bij het menu uit les 9 ontstonden niet voortdurend nieuwe speelsessies: na de eerste overgang werd <code>MenuState.Update</code> niet meer uitgevoerd. Dat gedrag kwam door de statewisseling, niet doordat <code>IsKeyDown</code> maar één keer waar was.</p>
+</div>
+<div class="paragraph">
+<p>We bewaren daarom twee metingen: de huidige en die van de vorige update. Een nieuwe toetsdruk betekent <strong>nu ingedrukt en voordien losgelaten</strong>.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Vorige meting</th>
+<th class="tableblock halign-left valign-top">Huidige meting</th>
+<th class="tableblock halign-left valign-top">Betekenis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Los</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Los</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Geen actie.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Los</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ingedrukt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Nieuwe toetsdruk.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ingedrukt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ingedrukt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Toets blijft ingedrukt.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Ingedrukt</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Los</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Toets werd losgelaten.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_eén_meting_voor_de_volledige_update"><a class="anchor" href="#_eén_meting_voor_de_volledige_update"></a>Eén meting voor de volledige update</h3>
+<div class="paragraph">
+<p>Maak <code>Input/InputManager.cs</code>. De manager bewaart de metingen; een vraag zoals <code>WasPressed</code> wijzigt ze niet.</p>
+</div>
+<div class="listingblock">
+<div class="title">Input/InputManager.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using Microsoft.Xna.Framework.Input;
+
+namespace MonoGame_Pikachu.Input;
+
+public class InputManager
+{
+    private KeyboardState _previous;
+    private KeyboardState _current;
+
+    public void Update()
     {
         _previous = _current;
         _current = Keyboard.GetState();
     }
 
-    public static bool IsKeyDown(Keys key)
-        =&gt; _current.IsKeyDown(key);
+    public bool IsKeyDown(Keys key) =&gt; _current.IsKeyDown(key);
 
-    public static bool WasKeyJustPressed(Keys key)
-        =&gt; _current.IsKeyDown(key)
-           &amp;&amp; !_previous.IsKeyDown(key);
+    public bool WasPressed(Keys key)
+        =&gt; _current.IsKeyDown(key) &amp;&amp; _previous.IsKeyUp(key);
 }</code></pre>
 </div>
 </div>
-<div class="quoteblock">
-<blockquote>
-Je kan ook de KeyboardFaca niet statisch maken, dat hangt af van de context. In dat geval zou je deze kunnen injecteren in de InputService die we later zullen bespreken.
-</blockquote>
+<div class="paragraph">
+<p>We gebruiken een instantie. De game bezit één manager en kan die doorgeven. Eén object hebben verplicht ons niet tot <code>static</code>. Een statische manager zou de afhankelijkheid en de opgeslagen metingen globaal maken.</p>
 </div>
 <div class="paragraph">
-<p>Voordelen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>MonoGame afhankelijkheid zit op één plaats</p>
-</li>
-<li>
-<p>testbaarheid wordt beter</p>
-</li>
-<li>
-<p>game code wordt eenvoudiger</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Gebruik:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">KeyboardFacade.WasKeyJustPressed(Keys.Space)</code></pre>
+<p>Straks roept <code>Game1</code> bij het begin van iedere update eenmaal <code>InputManager.Update</code> aan. De speler en de actieve state kunnen dan dezelfde meting gebruiken.</p>
 </div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_graphicsfacade"><a class="anchor" href="#_graphicsfacade"></a>GraphicsFacade</h2>
+<h2 id="vervangbare-invoer"><a class="anchor" href="#vervangbare-invoer"></a>De bediening meegeven via een interface</h2>
 <div class="sectionbody">
+<div class="sect2">
+<h3 id="_vier_richtingen_opvragen"><a class="anchor" href="#_vier_richtingen_opvragen"></a>Vier richtingen opvragen</h3>
 <div class="paragraph">
-<p>In de standaard MonoGame template bevat <code>Game1</code> een variabele:</p>
+<p>In <code>Player.Update</code> staat bij elke beweging ook welke toetsen erbij horen. Als we twee spelers elk hun eigen toetsen willen geven, kunnen we die keuze aan de bediening overlaten. Voor de speler volstaat de vraag of hij naar rechts moet bewegen. Welke toets daarvoor ingedrukt moet zijn, weet de bediening.</p>
+</div>
+<div class="paragraph">
+<p><code>IPlayerInput</code> biedt voor elk van de vier richtingen een property van het type <code>bool</code>. Meerdere properties kunnen tegelijk <code>true</code> zijn. Zo kan de speler nog steeds tegelijk naar rechts en naar boven bewegen.</p>
 </div>
 <div class="listingblock">
+<div class="title">Input/IPlayerInput.cs</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">GraphicsDeviceManager _graphics;</code></pre>
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">namespace MonoGame_Pikachu.Input;
+
+public interface IPlayerInput
+{
+    bool IsLeft { get; }
+    bool IsRight { get; }
+    bool IsUp { get; }
+    bool IsDown { get; }
+}</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Dit object beheert onder andere:</p>
+<p>Laat de bestaande <code>InputManager</code> de toetsenbordbediening voor onze speler leveren. Wijzig de declaratie naar <code>public class InputManager : IPlayerInput</code> en voeg de volgende properties toe. Elke property gebruikt <code>IsKeyDown</code> om de bewaarde toetsenbordmeting te lezen.</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>resolutie</p>
-</li>
-<li>
-<p>fullscreen</p>
-</li>
-<li>
-<p>backbuffer grootte</p>
-</li>
-<li>
-<p>toepassen van grafische wijzigingen</p>
-</li>
-</ul>
+<div class="listingblock">
+<div class="title">InputManager - toetsen voor de vier richtingen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public bool IsLeft =&gt; IsKeyDown(Keys.Left) || IsKeyDown(Keys.Q);
+public bool IsRight =&gt; IsKeyDown(Keys.Right) || IsKeyDown(Keys.D);
+public bool IsUp =&gt; IsKeyDown(Keys.Up) || IsKeyDown(Keys.Z);
+public bool IsDown =&gt; IsKeyDown(Keys.Down) || IsKeyDown(Keys.S);</code></pre>
 </div>
-<div class="paragraph">
-<p>In veel MonoGame projecten wordt deze variabele rechtstreeks gebruikt vanuit <code>Game1</code>.
-Wanneer andere klassen grafische instellingen nodig hebben, moeten ze vaak opnieuw via <code>Game1</code> gaan.</p>
 </div>
-<div class="paragraph">
-<p>Dat creëert twee problemen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>veel code wordt afhankelijk van <code>Game1</code></p>
-</li>
-<li>
-<p>de MonoGame <code>GraphicsDeviceManager</code> lekt doorheen de hele codebase</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Daarom introduceren we een <strong>GraphicsFacade</strong>.</p>
-</div>
-<div class="paragraph">
-<p>Het idee van een facade is dat we een <strong>eenvoudige interface</strong> aanbieden naar een complexer systeem.
-In dit geval maken we voor`GraphicsDeviceManager` een eigen klasse.</p>
-</div>
-<div class="paragraph">
-<p>Omdat er in een MonoGame game meestal maar één graphics manager bestaat, maken we deze facade <strong>static</strong>.</p>
 </div>
 <div class="sect2">
-<h3 id="_implementatie"><a class="anchor" href="#_implementatie"></a>Implementatie</h3>
+<h3 id="_de_dependency_via_de_constructor_ontvangen"><a class="anchor" href="#_de_dependency_via_de_constructor_ontvangen"></a>De dependency via de constructor ontvangen</h3>
+<div class="paragraph">
+<p>Vervang in <code>Player.cs</code> de import <code>using Microsoft.Xna.Framework.Input;</code> door <code>using MonoGame_Pikachu.Input;</code>. Geef de bediening mee via de constructor en bewaar haar in een veld van het type <code>IPlayerInput</code>.</p>
+</div>
 <div class="listingblock">
+<div class="title">Player - invoer bewaren</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public static class GraphicsFacade
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private readonly IPlayerInput _input;</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">Player - invoer ontvangen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public Player(Texture2D texture, Vector2 position, float speed, float scale, IPlayerInput input)
+    : base(texture, position, scale)
 {
-    private static GraphicsDeviceManager _graphics;
+    ArgumentNullException.ThrowIfNull(input);
+    if (speed &lt; 0)
+        throw new ArgumentOutOfRangeException(nameof(speed));
 
-    public static void Initialize(GraphicsDeviceManager graphics)
+    _input = input;
+    Speed = speed;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vervang in <code>Player.Update</code> de toetsenbordmeting en de vier toetscontroles. Waar de speler eerst de rechterpijl en de D-toets controleerde, leest hij nu <code>_input.IsRight</code>. Hij berekent zelf de afstand, voert de beweging uit en begrenst daarna zijn positie.</p>
+</div>
+<div class="listingblock">
+<div class="title">Player - bewegen via de bediening</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public void Update(GameTime gameTime, int screenWidth, int screenHeight)
+{
+    float distance = Speed * (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+    if (_input.IsRight)
+        Move(distance, 0);
+    if (_input.IsLeft)
+        Move(-distance, 0);
+    if (_input.IsUp)
+        Move(0, -distance);
+    if (_input.IsDown)
+        Move(0, distance);
+
+    float maximumX = Math.Max(0, screenWidth - Width);
+    float maximumY = Math.Max(0, screenHeight - Height);
+    SetPosition(new Vector2(
+        MathHelper.Clamp(Position.X, 0, maximumX),
+        MathHelper.Clamp(Position.Y, 0, maximumY)));
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De constructorinjectie werkt zoals bij de services uit MAUI. In deze game kiest de code die de speler aanmaakt welke bediening hij krijgt.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_manager_op_het_juiste_moment_bijwerken"><a class="anchor" href="#_de_manager_op_het_juiste_moment_bijwerken"></a>De manager op het juiste moment bijwerken</h3>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Input;</code> toe in <code>Game1.cs</code> en voeg deze property toe:</p>
+</div>
+<div class="listingblock">
+<div class="title">Game1 - gedeelde invoer</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public InputManager Input { get; } = new();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Geef in de constructor van <code>PlayState</code> bij <code>new Player</code> als laatste argument <code>Context.Input</code> mee. Zo gebruikt de speler de inputmanager van deze game. Tijdens het spelen roept de state zoals voorheen <code>_player.Update(gameTime, Context.ScreenWidth, Context.ScreenHeight)</code> aan.</p>
+</div>
+<div class="paragraph">
+<p>Vervang <code>Game1.Update</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">Game1 - invoer vóór de actieve state</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">protected override void Update(GameTime gameTime)
+{
+    Input.Update();
+
+    if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed
+        || Input.IsKeyDown(Keys.Escape))
     {
-        _graphics = graphics;
+        Exit();
+        return;
     }
 
-    public static int ScreenWidth
-        =&gt; _graphics.PreferredBackBufferWidth;
+    _currentState.Update(gameTime);
+    base.Update(gameTime);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De volgorde is essentieel: eerst de vorige en huidige meting vernieuwen, daarna de state laten vragen stellen. Roep <code>Input.Update</code> niet nog eens in een state of in <code>Draw</code> aan. Dan zou een tweede aanroep de eerste meting overschrijven en kan een nieuwe toetsdruk verdwijnen.</p>
+</div>
+<div class="paragraph">
+<p>Ook tijdens pauze blijft <code>Game1.Update</code> lopen. De invoer wordt dus bijgehouden terwijl de spelwereld stilstaat. Dit blijft polling in de game loop; we maken geen MAUI-events of commands.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_bestaande_states_laten_aansluiten"><a class="anchor" href="#_bestaande_states_laten_aansluiten"></a>Bestaande states laten aansluiten</h3>
+<div class="paragraph">
+<p>Vervang de twee <code>IsKeyDown</code>-helpers in <code>AbstractState</code> en voeg de nieuwe helper toe:</p>
+</div>
+<div class="listingblock">
+<div class="title">AbstractState - invoer via de manager</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">protected bool IsKeyDown(Keys key) =&gt; Context.Input.IsKeyDown(key);
 
-    public static int ScreenHeight
-        =&gt; _graphics.PreferredBackBufferHeight;
+protected bool IsKeyDown(Keys firstKey, Keys secondKey)
+    =&gt; IsKeyDown(firstKey) || IsKeyDown(secondKey);
 
-    public static void SetResolution(int width, int height)
+protected bool WasKeyPressed(Keys key) =&gt; Context.Input.WasPressed(key);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vervang nu gericht de invoercontroles:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Plaats</th>
+<th class="tableblock halign-left valign-top">Oude vraag</th>
+<th class="tableblock halign-left valign-top">Nieuwe vraag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>MenuState.Update</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>IsKeyDown(Keys.Enter)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WasKeyPressed(Keys.Enter)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pauzeren in <code>PlayState.Update</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>IsKeyDown(Keys.P)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WasKeyPressed(Keys.P)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hervatten in <code>PauseState.Update</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>IsKeyDown(Keys.Enter)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>WasKeyPressed(Keys.Enter)</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Pas eventuele uitleg-, game-over- of herstartacties op dezelfde manier aan. Verwerk per update hoogstens één overgang met <code>else if</code> of <code>return</code> als meerdere toetsen een overgang kunnen veroorzaken.</p>
+</div>
+<div class="paragraph">
+<p>Beweging blijft reageren zolang een toets ingedrukt is. Een stateovergang reageert op een nieuwe toetsdruk. Bij het opstarten vergelijkt de eerste meting met een lege begintoestand; een toets die dan al ingedrukt is, geldt hier als een eerste druk.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_testen_of_de_bediening_vervangbaar_is"><a class="anchor" href="#_testen_of_de_bediening_vervangbaar_is"></a>Testen of de bediening vervangbaar is</h3>
+<div class="paragraph">
+<p>We testen of we Pikachu een andere bediening kunnen geven zonder <code>Player.Update</code> te wijzigen. Tot nu toe bepaalt <code>InputManager</code> de waarde van <code>IsRight</code> door de rechterpijl en de D-toets te controleren. Voor de proef maken we een tweede bediening, <code>FixedPlayerInput</code>. Bij het aanmaken kiezen we welke richtingen <code>true</code> zijn. Die waarden blijven tijdens het spel gelijk.</p>
+</div>
+<div class="paragraph">
+<p>Als we alleen <code>IsRight</code> op <code>true</code> zetten, verwachten we dat Pikachu naar rechts beweegt terwijl je alle bewegingstoetsen loslaat.</p>
+</div>
+<div class="listingblock">
+<div class="title">Input/FixedPlayerInput.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">namespace MonoGame_Pikachu.Input;
+
+public class FixedPlayerInput : IPlayerInput
+{
+    public bool IsLeft { get; init; }
+    public bool IsRight { get; init; }
+    public bool IsUp { get; init; }
+    public bool IsDown { get; init; }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Input;</code> toe bovenaan <code>PlayState.cs</code>. Zet de volgende regel in de constructor van <code>PlayState</code>, net vóór je de speler aanmaakt.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var testInput = new FixedPlayerInput { IsRight = true };</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Geef <code>testInput</code> mee aan <code>Player</code> in plaats van <code>Context.Input</code>. Het menu en de pauzetoets gebruiken nog steeds de gewone <code>InputManager</code>.</p>
+</div>
+<div class="paragraph">
+<p>Start het spel met Enter en laat de bewegingstoetsen los. Pikachu loopt vanzelf naar rechts. Ook als je onderweg op de linkerpijl drukt, loopt hij verder naar rechts. Zo zie je dat <code>PlayState</code> de bediening kan vervangen terwijl dezelfde code in <code>Player.Update</code> de beweging uitvoert.</p>
+</div>
+<div class="paragraph">
+<p>Geef na de proef weer <code>Context.Input</code> mee aan <code>Player</code> om Pikachu met het toetsenbord te besturen.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="levens"><a class="anchor" href="#levens"></a>Botsingen en levens</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_eerst_de_spelregel_en_de_verantwoordelijkheden"><a class="anchor" href="#_eerst_de_spelregel_en_de_verantwoordelijkheden"></a>Eerst de spelregel en de verantwoordelijkheden</h3>
+<div class="paragraph">
+<p>De speler start met drie levens. Een botsing met een haai kost één leven en verwijdert de betrokken haai. Bij nul levens volgt game over. Deze eenvoudige regel laat zien hoe objecten samenwerken zonder elkaars gegevens rechtstreeks te wijzigen.</p>
+</div>
+<div class="paragraph">
+<p><code>Player</code> bewaart het aantal levens en bewaakt dat dit niet negatief wordt. <code>PlayState</code> kent de speler en de haaien en kan hun posities vergelijken. De state beheert ook de haaienlijst en kan een statewissel aanvragen. Daardoor hoort het samenbrengen van de botsingscontrole, het levensverlies en het verwijderen bij <code>PlayState</code>.</p>
+</div>
+<div class="paragraph">
+<p>Door de betrokken haai meteen te verwijderen, kan ze in een volgende update niet opnieuw een leven afnemen. Twee verschillende haaien kunnen wel elk een leven kosten, ook wanneer de botsingen in dezelfde update plaatsvinden.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_hitbox_afleiden_uit_de_bestaande_gegevens"><a class="anchor" href="#_een_hitbox_afleiden_uit_de_bestaande_gegevens"></a>Een hitbox afleiden uit de bestaande gegevens</h3>
+<div class="paragraph">
+<p>Voor de botsingscontrole gebruiken we een rechthoek rond de afbeelding, de <strong>hitbox</strong>. <code>Rectangle</code> ontvangt de X- en Y-positie van de linkerbovenhoek, gevolgd door de breedte en hoogte. <code>new Rectangle(100, 80, 40, 30)</code> beschrijft bijvoorbeeld een rechthoek die van X = 100 tot 140 en van Y = 80 tot 110 loopt. <code>Intersects</code> geeft aan of twee rechthoeken elkaar overlappen.</p>
+</div>
+<div class="paragraph">
+<p>Een sprite kent al haar positie en geschaalde afmetingen. Voeg daarom deze property toe aan <code>Sprite</code>. De rechthoek omvat de volledige geschaalde texture, ook de transparante delen. Dat volstaat voor dit voorbeeld.</p>
+</div>
+<div class="listingblock">
+<div class="title">Sprite - hitbox</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public Rectangle Bounds
+{
+    get
     {
+        int left = (int)Math.Floor(Position.X);
+        int top = (int)Math.Floor(Position.Y);
+        int right = (int)Math.Ceiling(Position.X + Width);
+        int bottom = (int)Math.Ceiling(Position.Y + Height);
+        return new Rectangle(left, top, right - left, bottom - top);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Positie en afmetingen blijven de enige bron van informatie. <code>Bounds</code> berekent de rechthoek bij het opvragen; na een verplaatsing is geen aparte aanpassing nodig. Een <code>Rectangle</code> gebruikt gehele getallen. <code>Floor</code> rondt de linker- en bovenrand naar beneden af, <code>Ceiling</code> de andere randen naar boven, zodat de volledige afbeelding binnen de rechthoek blijft.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_player_bewaakt_zijn_levens"><a class="anchor" href="#_player_bewaakt_zijn_levens"></a>Player bewaakt zijn levens</h3>
+<div class="paragraph">
+<p>Voeg deze leden toe aan <code>Player</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">Player - levens bewaken</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public int Lives { get; private set; } = 3;
+public bool IsAlive =&gt; Lives &gt; 0;
+
+public void TakeHit()
+{
+    if (IsAlive)
+        Lives--;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De private setter laat andere objecten het aantal levens lezen, maar niet overschrijven. <code>TakeHit</code> voert het levensverlies uit en bewaakt de ondergrens. Bij drie levens verandert een aanroep het aantal naar twee; bij nul levens blijft het nul. <code>PlayState</code> hoeft die regel daardoor niet zelf te herhalen. Dit is encapsulatie en een toepassing van <strong>Information Expert</strong>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_playstate_laat_de_objecten_samenwerken"><a class="anchor" href="#_playstate_laat_de_objecten_samenwerken"></a>PlayState laat de objecten samenwerken</h3>
+<div class="paragraph">
+<p>Voeg de botsingscontrole toe aan <code>PlayState</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - botsingsgevolg</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void HandleCollisions()
+{
+    for (int index = _sharks.Count - 1; index &gt;= 0; index--)
+    {
+        var shark = _sharks[index];
+        if (_player.Bounds.Intersects(shark.Bounds))
+        {
+            _player.TakeHit();
+            _sharks.RemoveAt(index);
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De <code>if</code> controleert alleen de overlap. Binnen het blok vraagt de state de speler om een leven af te trekken en verwijdert ze daarna de haai uit haar eigen collectie. De lijst wordt achterwaarts doorlopen, zodat verwijderen geen nog te verwerken haai overslaat. <code>Shark</code> heeft voor deze samenwerking geen referentie naar <code>Player</code> of <code>Game1</code> nodig.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_bestaande_game_overstate_gebruiken"><a class="anchor" href="#_de_bestaande_game_overstate_gebruiken"></a>De bestaande game-overstate gebruiken</h3>
+<div class="paragraph">
+<p>Gebruik het eindscherm uit de Should-oefening van les 9. Ontbreekt het nog in je eigen project, neem dan <a href="https://github.com/hogent-so2/software-ontwerp-2-source/blob/main/MonoGame/SO2_Les09_MonoGame_State/MonoGame_Pikachu/States/GameOverState.cs">GameOverState.cs uit les 9</a> over in de map <code>States</code>.</p>
+</div>
+<div class="paragraph">
+<p>Vervang <code>PlayState.Update</code> door deze versie. Na het verwerken van de botsingen leest de state <code>IsAlive</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - update met levens</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public override void Update(GameTime gameTime)
+{
+    _background.Update(gameTime);
+    _player.Update(gameTime, Context.ScreenWidth, Context.ScreenHeight);
+    UpdateEnemies(gameTime);
+    HandleCollisions();
+    RemoveEnemiesOutsideWindow();
+
+    // Eén overgang per update: game over heeft hier voorrang op pauze.
+    if (!_player.IsAlive)
+    {
+        Context.ChangeState(new GameOverState(Context));
+        return;
+    }
+
+    var shark = _enemySpawner.SpawnIfDue(gameTime, _sharks.Count, Context.ScreenWidth, Context.ScreenHeight);
+    if (shark != null)
+        _sharks.Add(shark);
+
+    if (WasKeyPressed(Keys.P))
+        Context.ChangeState(new PauseState(Context, this));
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Bij nul levens opent <code>PlayState</code> het eindscherm. De <code>return</code> voorkomt dat de speler in dezelfde update ook nog kan pauzeren. Gebruik in <code>GameOverState</code> <code>WasKeyPressed(Keys.S)</code> om terug te keren naar het menu.</p>
+</div>
+<div class="paragraph">
+<p>Voeg onderaan <code>PlayState.Draw</code>, na het tekenen van de spelobjecten, toe:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - levens tonen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">DrawCenteredText(spriteBatch, $"Levens: {_player.Lives}", Context.ScreenHeight - 50);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Tijdens pauze blijft de hele speelsessie bewaard. De speler en de haaien staan stil en ook de timer van <code>EnemySpawner</code> staat stil. Hervatten gebruikt dezelfde speler en spawner. Een nieuw spel begint met drie levens, een lege haaienlijst en een nieuwe spawner met zijn timer op nul.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_de_samenwerking_in_het_ontwerp"><a class="anchor" href="#_de_samenwerking_in_het_ontwerp"></a>De samenwerking in het ontwerp</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>PlayState</code> beheert de speelsessie en laat de objecten samenwerken. <code>Player</code> en <code>Shark</code> bewaren hun eigen gegevens en voeren de berekeningen uit die daarbij horen. Hierdoor staan samenhangende gegevens en gedrag bij elkaar (<strong>High Cohesion</strong>). De private setters en de private haaienlijst zorgen ervoor dat andere objecten niet buiten de bedoelde methoden om wijzigingen uitvoeren.</p>
+</div>
+<div class="paragraph">
+<p>De spelobjecten ontvangen alleen de gegevens en objecten die ze gebruiken. Zo leest <code>Player</code> de vier properties van <code>IPlayerInput</code> en ontvangt <code>EnemySpawner</code> het aantal aanwezige haaien en de gegevens voor deze update. Dat beperkt de afhankelijkheden (<strong>Low Coupling</strong>). <code>EnemySpawner</code> is de <strong>Creator</strong> van de haaien. Hij kent de texture, de snelheid en de schaal en bepaalt hun beginpositie.</p>
+</div>
+<div class="paragraph">
+<p>Meer klassen betekent niet vanzelf meer kwaliteit. In dit voorbeeld krijgt iedere klasse een herkenbare taak. De volgende les bouwt daarop verder met verschillende bewegingen voor dezelfde haai.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_vensterinstellingen_afbeeldingen_en_invoer_beheren"><a class="anchor" href="#_vensterinstellingen_afbeeldingen_en_invoer_beheren"></a>Vensterinstellingen, afbeeldingen en invoer beheren</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Als je de venstergrootte wilt aanpassen, moet je nu weten welke stappen MonoGame daarvoor verwacht. Bij een nieuw spel speelt iets anders. Pikachu krijgt opnieuw drie levens, terwijl de afbeelding van Pikachu al geladen is. We bekijken eerst hoe je een vensterinstelling achter één methode onderbrengt. Daarna bekijken we welke gegevens bij één speelsessie horen en welke voorzieningen je tussen sessies kunt delen.</p>
+</div>
+<div class="sect2">
+<h3 id="facade"><a class="anchor" href="#facade"></a>Een facade voor MonoGame</h3>
+<div class="sect3">
+<h4 id="_een_bewerking_achter_één_methode_bundelen"><a class="anchor" href="#_een_bewerking_achter_één_methode_bundelen"></a>Een bewerking achter één methode bundelen</h4>
+<div class="paragraph">
+<p>Een grafische instelling toepassen vraagt kennis van meerdere MonoGame-leden: de gewenste backbufferafmetingen instellen en daarna <code>ApplyChanges</code> aanroepen. Als we die stappen verspreiden, moeten meerdere klassen de juiste volgorde kennen.</p>
+</div>
+<div class="paragraph">
+<p>Een <a href="https://refactoring.guru/design-patterns/facade">Facade</a> biedt een eenvoudiger aanspreekpunt voor een deel van een framework. De gebruiker vraagt een bewerking; de facade kent de details van de uitvoering.</p>
+</div>
+<div class="paragraph">
+<p><code>Game1</code> kiest de breedte en hoogte van het spelvenster. <code>GraphicsFacade</code> weet hoe MonoGame die afmetingen instelt. Ze maakt daarvoor zelf de <code>GraphicsDeviceManager</code> aan en bewaart hem in een privéveld.</p>
+</div>
+<div class="listingblock">
+<div class="title">Infrastructure/GraphicsFacade.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+
+namespace MonoGame_Pikachu.Infrastructure;
+
+public class GraphicsFacade
+{
+    private readonly GraphicsDeviceManager _graphics;
+
+    public int ScreenWidth =&gt; _graphics.PreferredBackBufferWidth;
+    public int ScreenHeight =&gt; _graphics.PreferredBackBufferHeight;
+
+    public GraphicsFacade(Game game, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ValidateResolution(width, height);
+
+        _graphics = new GraphicsDeviceManager(game)
+        {
+            PreferredBackBufferWidth = width,
+            PreferredBackBufferHeight = height
+        };
+    }
+
+    public void SetResolution(int width, int height)
+    {
+        ValidateResolution(width, height);
         _graphics.PreferredBackBufferWidth = width;
         _graphics.PreferredBackBufferHeight = height;
         _graphics.ApplyChanges();
     }
+
+    private static void ValidateResolution(int width, int height)
+    {
+        if (width &lt;= 0)
+            throw new ArgumentOutOfRangeException(nameof(width));
+        if (height &lt;= 0)
+            throw new ArgumentOutOfRangeException(nameof(height));
+    }
 }</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Initialisatie gebeurt één keer in <code>Game1</code> (dit vervangt de vroegere initializatie van <code>_graphics</code>).</p>
+<p>De constructor krijgt de <code>Game</code> mee omdat MonoGame de manager aan die game koppelt. Bij het opstarten gebruikt MonoGame de ingestelde afmetingen. Wil je de grootte van het geopende venster wijzigen, dan roept <code>SetResolution</code> na het instellen ook <code>ApplyChanges()</code> aan.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_aansluiten_zonder_de_states_te_herschrijven"><a class="anchor" href="#_aansluiten_zonder_de_states_te_herschrijven"></a>Aansluiten zonder de states te herschrijven</h4>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Infrastructure;</code> toe in <code>Game1.cs</code>. Voeg de property <code>Graphics</code> toe en vervang de bestaande getters voor de afmetingen:</p>
 </div>
 <div class="listingblock">
+<div class="title">Game1 - grafisch aanspreekpunt</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">GraphicsFacade.Initialize(_graphics);</code></pre>
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public GraphicsFacade Graphics { get; }
+public int ScreenWidth =&gt; Graphics.ScreenWidth;
+public int ScreenHeight =&gt; Graphics.ScreenHeight;</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Daarna kan de rest van de code grafische informatie opvragen zonder <code>Game1</code> of <code>GraphicsDeviceManager</code> te kennen.</p>
-</div>
-<div class="paragraph">
-<p>Voorbeeld:</p>
+<p>Verwijder het veld <code>_graphics</code> uit <code>Game1</code>. Vervang in de constructor de aanmaak van de manager en de twee toekenningen aan <code>_graphics</code> door één aanroep naar de constructor van <code>GraphicsFacade</code>. De constanten <code>WINDOW_WIDTH</code> en <code>WINDOW_HEIGHT</code> uit les 9 bepalen de startafmetingen. In het voorbeeld ziet de constructor er nu zo uit.</p>
 </div>
 <div class="listingblock">
+<div class="title">Game1 - het spelvenster instellen</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var screenWidth = GraphicsFacade.ScreenWidth;
-var screenHeight = GraphicsFacade.ScreenHeight;</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Of:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">GraphicsFacade.SetResolution(1920, 1080);</code></pre>
-</div>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_voordelen"><a class="anchor" href="#_voordelen"></a>Voordelen</h3>
-<div class="ulist">
-<ul>
-<li>
-<p>andere klassen hoeven <code>Game1</code> niet te kennen</p>
-</li>
-<li>
-<p>MonoGame-specifieke code zit op één plaats</p>
-</li>
-<li>
-<p>grafische configuratie kan centraal beheerd worden</p>
-</li>
-<li>
-<p>de code wordt eenvoudiger leesbaar</p>
-</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_context_object"><a class="anchor" href="#_context_object"></a>Context object</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>In onze code zitten nog heel wat class-level variabelen rechtstreeks in <code>Game1</code>.</p>
-</div>
-<div class="paragraph">
-<p>Denk bijvoorbeeld aan:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>de speler</p>
-</li>
-<li>
-<p>de vijanden</p>
-</li>
-<li>
-<p>de achtergrond</p>
-</li>
-<li>
-<p>lijsten met objecten</p>
-</li>
-<li>
-<p>timers</p>
-</li>
-<li>
-<p>settings</p>
-</li>
-<li>
-<p>assets</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Dat is op zich niet vreemd: <code>Game1</code> is vaak de eerste plaats waar al die gegevens terechtkomen.
-Maar naarmate een game groeit, wordt <code>Game1</code> dan al snel een soort verzamelbak van alles wat de game nodig heeft.</p>
-</div>
-<div class="paragraph">
-<p>Dat zorgt voor enkele duidelijke nadelen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>Game1</code> krijgt te veel verantwoordelijkheden</p>
-</li>
-<li>
-<p>states en andere objecten moeten voortdurend via <code>Game1</code> werken</p>
-</li>
-<li>
-<p>class-level variabelen raken verspreid en moeilijk beheersbaar</p>
-</li>
-<li>
-<p>het wordt onduidelijk welke data echt deel uitmaakt van de actuele spelcontext</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Daarom halen we die gedeelde toestand uit <code>Game1</code> en brengen we die onder in een apart <strong>Context object</strong>.</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-De context bevat de gedeelde toestand van de game: de objecten, de services en de instellingen die op dat moment nodig zijn.
-</blockquote>
-</div>
-<div class="sect2">
-<h3 id="_wat_hoort_in_de_context"><a class="anchor" href="#_wat_hoort_in_de_context"></a>Wat hoort in de context?</h3>
-<div class="paragraph">
-<p>De context is de plaats waar we zaken bijhouden zoals:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>Player</code></p>
-</li>
-<li>
-<p><code>Background</code></p>
-</li>
-<li>
-<p>collectie van <code>Shark</code> objecten</p>
-</li>
-<li>
-<p>eventueel andere game objecten</p>
-</li>
-<li>
-<p><code>AssetsManager</code></p>
-</li>
-<li>
-<p><code>GameSettings</code></p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Met andere woorden: alles wat verschillende delen van de game nodig kunnen hebben en wat vroeger als class-level variabele in <code>Game1</code> stond.</p>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_voorbeeld"><a class="anchor" href="#_voorbeeld"></a>Voorbeeld</h3>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class GameContext
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public Game1()
 {
-    public Player Player { get; set; }
-    public Background Background { get; set; }
+    Graphics = new GraphicsFacade(this, WINDOW_WIDTH, WINDOW_HEIGHT);
+    Content.RootDirectory = "Content";
+    IsMouseVisible = true;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De states lezen zoals voorheen <code>Context.ScreenWidth</code> en <code>Context.ScreenHeight</code>. <code>Game1</code> vraagt die waarden nu op bij de facade.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_eerst_een_wijziging_bij_het_opstarten"><a class="anchor" href="#_eerst_een_wijziging_bij_het_opstarten"></a>Eerst een wijziging bij het opstarten</h4>
+<div class="paragraph">
+<p>Probeer in <code>Game1.Initialize</code>, na <code>base.Initialize()</code> en vóór <code>ChangeState(new MenuState(this))</code>, tijdelijk <code>Graphics.SetResolution(960, 600);</code>. Op dat moment bestaat de grafische infrastructuur en is er nog geen speelsessie met afmetingen aangemaakt.</p>
+</div>
+<div class="paragraph">
+<p>De nieuwe speelsessie gebruikt dan de gewijzigde afmetingen voor de schermgrenzen, spawnpositie en achtergrondhoogte. Een wijziging <strong>tijdens</strong> een bestaande speelsessie vraagt extra werk: bijvoorbeeld de achtergrondschaling opnieuw berekenen en de speler opnieuw begrenzen. Een facade neemt die spelverantwoordelijkheden niet over.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_de_gevolgen_van_deze_keuze"><a class="anchor" href="#_de_gevolgen_van_deze_keuze"></a>De gevolgen van deze keuze</h4>
+<div class="paragraph">
+<p>De gebruiker van <code>GraphicsFacade</code> hoeft de combinatie van backbufferproperties en <code>ApplyChanges</code> niet te kennen. De game blijft wel afhankelijk van MonoGame: <code>Sprite</code> gebruikt bijvoorbeeld nog <code>Texture2D</code>, <code>Vector2</code> en <code>SpriteBatch</code>.</p>
+</div>
+<div class="paragraph">
+<p>De facade is een object dat <code>Game1</code> aanmaakt en bewaart. Daardoor is zichtbaar wie deze voorziening bezit. Eén venster hebben is op zichzelf geen reden om de toegang statisch te maken.</p>
+</div>
+<div class="paragraph">
+<p>Een klasse die alleen één bestaande methode doorgeeft, levert soms weinig op. Hier heeft de facade een concreet doel: ze bundelt de stappen die samen een resolutiewijziging uitvoeren. Alleen een extra klasse of interface toevoegen levert dat voordeel niet vanzelf op.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="assets"><a class="anchor" href="#assets"></a>De geladen afbeeldingen en het lettertype bundelen</h3>
+<div class="sect3">
+<h4 id="_resources_en_spelgegevens_hebben_een_andere_levensduur"><a class="anchor" href="#_resources_en_spelgegevens_hebben_een_andere_levensduur"></a>Resources en spelgegevens hebben een andere levensduur</h4>
+<div class="paragraph">
+<p>Een nieuwe speelsessie krijgt een nieuwe spelerpositie en een lege haaienlijst. De geladen afbeeldingen en font blijven dezelfde. Een goede indeling maakt dat onderscheid zichtbaar.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_geladen_assets_aanbieden_met_betekenisvolle_namen"><a class="anchor" href="#_geladen_assets_aanbieden_met_betekenisvolle_namen"></a>Geladen assets aanbieden met betekenisvolle namen</h4>
+<div class="paragraph">
+<p>Onze vier assets zijn bekend. Een property <code>Assets.Player</code> geeft meer informatie dan een willekeurige string op iedere gebruiksplaats. Maak:</p>
+</div>
+<div class="listingblock">
+<div class="title">Infrastructure/GameAssets.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
 
-    public List&lt;Shark&gt; Sharks { get; } = new();
+namespace MonoGame_Pikachu.Infrastructure;
 
-    ...
+public class GameAssets
+{
+    public SpriteFont Font { get; }
+    public Texture2D Player { get; }
+    public Texture2D Shark { get; }
+    public Texture2D Background { get; }
 
-    public AssetsManager Assets { get; }
-    public GameSettings Settings { get; }
-
-    // Een facade kan ook niet-statisch zijn. Deze kan je dan via bv. Context object ter beschikking stellen
-    // public KeyboardFacade Keyboard { get; }
-
-    public GameContext(
-        AssetsManager assets, // Dit kan ook static zijn
-        //KeyboardFacade keyboard,
-        GameSettings settings)
+    public GameAssets(ContentManager content)
     {
+        ArgumentNullException.ThrowIfNull(content);
+        Font = content.Load&lt;SpriteFont&gt;("game-font");
+        Player = content.Load&lt;Texture2D&gt;("surfing-pikachu");
+        Shark = content.Load&lt;Texture2D&gt;("haai");
+        Background = content.Load&lt;Texture2D&gt;("water");
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>We gebruiken de bestaande bestanden uit <code>Content</code>, inclusief <code>game-font.spritefont</code>. Er worden geen nieuwe assets gemaakt.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+<code>ContentManager.Load</code> hergebruikt binnen dezelfde contentmanager een reeds geladen asset. Een extra dictionary is hier niet nodig om dubbel laden te voorkomen. Onze klasse bundelt de assetnamen en het toegangspunt. De levensduur en het vrijgeven van de resources blijven bij MonoGame. Zie de <a href="https://docs.monogame.net/api/Microsoft.Xna.Framework.Content.ContentManager.html">documentatie van ContentManager</a>.
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_aansluiten_op_game1"><a class="anchor" href="#_aansluiten_op_game1"></a>Aansluiten op Game1</h4>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Infrastructure;</code> toe in <code>Game1.cs</code>. Voeg de property <code>Assets</code> toe en laat de vier bestaande resourceproperties hun waarde opvragen bij <code>Assets</code>. Als je de textures en het lettertype in aparte velden bewaarde, mag je die velden verwijderen.</p>
+</div>
+<div class="listingblock">
+<div class="title">Game1 - de geladen assets aanbieden</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public GameAssets Assets { get; private set; } = null!;
+
+public SpriteFont SpriteFont =&gt; Assets.Font;
+public Texture2D PlayerTexture =&gt; Assets.Player;
+public Texture2D SharkTexture =&gt; Assets.Shark;
+public Texture2D BackgroundTexture =&gt; Assets.Background;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Vervang <code>LoadContent</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">Game1 - assets laden</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">protected override void LoadContent()
+{
+    _spriteBatch = new SpriteBatch(GraphicsDevice);
+    Assets = new GameAssets(Content);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>AbstractState.DrawCenteredText</code> blijft <code>Context.SpriteFont</code> gebruiken. De states behouden hun resourcegetters; er is één bron achter die getters.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="context"><a class="anchor" href="#context"></a>Gedeelde voorzieningen bundelen</h3>
+<div class="paragraph">
+<p>Dit onderdeel bouwt voort op de inputmanager en de <a href="#assets">gebundelde assets</a>.</p>
+</div>
+<div class="sect3">
+<h4 id="_twee_betekenissen_van_context"><a class="anchor" href="#_twee_betekenissen_van_context"></a>Twee betekenissen van context</h4>
+<div class="paragraph">
+<p>In les 9 was <code>Game1</code> de <strong>context van het State Pattern</strong>: het object waarvan gedrag afhangt van de actieve state. Een object dat gedeelde voorzieningen bundelt, heeft een ander doel. We noemen dat hier <code>GameServices</code> om die rollen uit elkaar te houden.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Gegevens</th>
+<th class="tableblock halign-left valign-top">Eigenaar en levensduur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Inputmanager en assets</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gedeeld voor deze game-instantie.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Spelobjecten, haaienlijst en <code>EnemySpawner</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Horen bij één <code>PlayState</code>. Pauze bewaart ze. Een nieuw spel krijgt een lege lijst en een nieuwe spawner.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Actieve state</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Bewaard door <code>Game1</code> en vervangen via <code>ChangeState</code>.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Een bundel kan handig zijn wanneer de samenstelling van gedeelde voorzieningen groeit. Hij is geen reden om de private haaienlijst publiek te maken. Ook een nieuw object met alle vroegere velden kan te veel verantwoordelijkheden krijgen.</p>
+</div>
+<div class="listingblock">
+<div class="title">Infrastructure/GameServices.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using MonoGame_Pikachu.Input;
+
+namespace MonoGame_Pikachu.Infrastructure;
+
+public class GameServices
+{
+    public GameAssets Assets { get; }
+    public InputManager Input { get; }
+
+    public GameServices(GameAssets assets, InputManager input)
+    {
+        ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(input);
         Assets = assets;
-        Settings = settings;
-        //Keyboard = keyboard;
+        Input = input;
     }
 }</code></pre>
 </div>
 </div>
+</div>
+<div class="sect3">
+<h4 id="_dezelfde_voorzieningen_via_één_bundel_aanbieden"><a class="anchor" href="#_dezelfde_voorzieningen_via_één_bundel_aanbieden"></a>Dezelfde voorzieningen via één bundel aanbieden</h4>
 <div class="paragraph">
-<p>Omdat <code>GraphicsFacade</code> &amp; <code>KeyboardFacade</code> static zijn, hoeven die niet noodzakelijk als instantie in de context te zitten.
-Die kan rechtstreeks statisch gebruikt worden, maar onthoud dat een facade niet static hoeft te zijn.
-Conceptueel hoort die wel bij dezelfde laag van gedeelde infrastructuur.</p>
+<p>Vervang in <code>Game1</code> de properties die <code>Assets</code> en <code>Input</code> bewaren door onderstaande properties. De naam <code>SharedServices</code> onderscheidt onze bundel van de property <code>Services</code> die MonoGame zelf aanbiedt.</p>
+</div>
+<div class="listingblock">
+<div class="title">Game1 - gedeelde voorzieningen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public GameServices SharedServices { get; private set; } = null!;
+public GameAssets Assets =&gt; SharedServices.Assets;
+public InputManager Input =&gt; SharedServices.Input;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Bouw de bundel op in <code>LoadContent</code>.</p>
+</div>
+<div class="listingblock">
+<div class="title">Game1 - voorzieningen samenstellen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">protected override void LoadContent()
+{
+    _spriteBatch = new SpriteBatch(GraphicsDevice);
+    SharedServices = new GameServices(new GameAssets(Content), new InputManager());
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De bestaande resourcegetters blijven naar <code>Assets</code> delegeren. <code>Input.Update</code> blijft op dezelfde plaats in <code>Game1.Update</code>. <code>base.Initialize()</code> zorgt dat de content en de bundel bestaan voordat het menu actief wordt.</p>
+</div>
+<div class="paragraph">
+<p>Geef niet automatisch <code>GameServices</code> aan iedere klasse door. <code>Player</code> heeft voor zijn invoer alleen <code>IPlayerInput</code> nodig. Een haai heeft geen reden om het menu of het toetsenbord te bereiken. Een gerichte afhankelijkheid laat beter zien welke samenwerking werkelijk nodig is.</p>
+</div>
+<div class="paragraph">
+<p>Hervatten behoudt dezelfde <code>PlayState</code> en dezelfde gedeelde voorzieningen. Een nieuw spel maakt nieuwe spelobjecten en hergebruikt de voorzieningen. De bundeling verandert dus de organisatie van de code, niet het spelgedrag.</p>
+</div>
+<div class="paragraph">
+<p>Een kortere constructor is op zichzelf geen bewijs van een beter ontwerp. Losse constructorparameters tonen precies welke objecten nodig zijn. Een bundel geeft toegang tot alle voorzieningen die erin zitten, ook wanneer een ontvanger er maar één gebruikt. Daarom houden <code>Player</code> en <code>Shark</code> hier hun gerichte parameters.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="zelfstandig"><a class="anchor" href="#zelfstandig"></a>Oefeningen</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Werk verder op de game waarin Pikachu haaien ontwijkt. Les 11 vertrekt van de versie met één speler die in vier richtingen kan bewegen.</p>
+</div>
+<div class="sect2">
+<h3 id="_pikachus_positie_tonen_tijdens_het_testen"><a class="anchor" href="#_pikachus_positie_tonen_tijdens_het_testen"></a>Pikachu’s positie tonen tijdens het testen</h3>
+<div class="paragraph">
+<p>Je wilt controleren waar Pikachu precies stopt als je hem naar de schermrand stuurt. Aan de afbeelding alleen is dat moeilijk af te lezen. Maak daarom een <strong>debugweergave</strong>. Dat is hier één regel tekst die je tijdens het spelen kunt oproepen, bijvoorbeeld <code>X = 120, Y = 80</code>. De getallen tonen de huidige positie van de linkerbovenhoek van Pikachu en veranderen mee wanneer je hem beweegt.</p>
+</div>
+<div class="paragraph">
+<p>Bij de start is de tekst verborgen. Eén druk op F1 toont hem en de volgende druk verbergt hem weer. Welke informatie heeft de game al? Wat moet ze tussen twee updates onthouden om te weten of ze de tekst moet tekenen?</p>
+</div>
+<div class="paragraph">
+<p>Probeer je uitwerking uit. Houd F1 even ingedrukt terwijl je Pikachu beweegt. De tekst moet zichtbaar blijven en de getallen moeten mee veranderen. Laat F1 los en druk opnieuw om de tekst te verbergen.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_gebruik_in_game1"><a class="anchor" href="#_gebruik_in_game1"></a>Gebruik in <code>Game1</code></h3>
+<h3 id="_een_andere_bediening"><a class="anchor" href="#_een_andere_bediening"></a>Een andere bediening</h3>
 <div class="paragraph">
-<p>In plaats van losse velden zoals:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private Player _player;
-private Background _background;
-private List&lt;Shark&gt; _enemies;</code></pre>
-</div>
+<p>In een nieuwe spelvariant mag Pikachu alleen naar links en rechts bewegen. Je wilt ook de oorspronkelijke variant met vier richtingen kunnen spelen. Denk terug aan de proef waarin Pikachu vanzelf naar rechts liep. Waarin verschillen de twee bedieningen? Welke code zou je voor beide kunnen gebruiken?</p>
 </div>
 <div class="paragraph">
-<p>krijgen we:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private GameContext _context;</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Tijdens de initialisatie vullen we die context op.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">_context = new GameContext(
-    assetsManager,
-    gameSettings);
-
-_context.Player = PlayerFactory.Create(_playerTexture, 100, 300);
-_context.Background = BackgroundFactory.Create(_backgroundTexture, 0, 0, BACKGROUND_SCALE);
-_context.Sharks.Add(SharkFactory.Create(_sharkTexture, 400, 100, SHARK_SCALE));</code></pre>
-</div>
+<p>Werk je idee uit. Voorspel voor elke variant wat Pikachu zal doen als je eerst de pijl omhoog indrukt en dan, terwijl je die vasthoudt, ook de pijl naar rechts. Probeer beide varianten vanuit het midden van het scherm en vergelijk met je voorspelling.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_waarom_is_dit_nuttig"><a class="anchor" href="#_waarom_is_dit_nuttig"></a>Waarom is dit nuttig?</h3>
+<h3 id="_twee_spelers_aan_hetzelfde_toetsenbord"><a class="anchor" href="#_twee_spelers_aan_hetzelfde_toetsenbord"></a>Twee spelers aan hetzelfde toetsenbord</h3>
 <div class="paragraph">
-<p>Door de gedeelde toestand te bundelen in een context:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>wordt <code>Game1</code> kleiner en overzichtelijker</p>
-</li>
-<li>
-<p>weten we duidelijk welke data tot de actuele gamecontext behoort</p>
-</li>
-<li>
-<p>kunnen states en andere objecten werken met één context in plaats van met allerlei losse velden</p>
-</li>
-<li>
-<p>wordt de code eenvoudiger uitbreidbaar</p>
-</li>
-</ul>
+<p>Laat twee spelers op verschillende plaatsen starten. De ene gebruikt de pijltjes, de andere gebruikt ZQSD. In de huidige game bewegen zowel de rechterpijl als D dezelfde Pikachu naar rechts. Wat zou er gebeuren als je die bediening aan beide spelers geeft? Welke gegevens kunnen ze delen en wat heeft elke speler voor zichzelf nodig?</p>
 </div>
 <div class="paragraph">
-<p>In plaats van allerlei losse parameters door te geven zoals:</p>
+<p>Werk het aanmaken, bewegen en tekenen van de twee spelers uit. Houd de linkerpijl en D tegelijk ingedrukt. De eerste speler moet naar links bewegen terwijl de tweede naar rechts beweegt. Laat één toets los en kijk welke speler verder beweegt.</p>
 </div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">new PlayState(player, sharks, background, ...)</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>kunnen we gewoon werken met:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">new PlayState(context)</code></pre>
-</div>
-</div>
-</div>
-<div class="sect2">
-<h3 id="_ontwerpmatig_voordeel"><a class="anchor" href="#_ontwerpmatig_voordeel"></a>Ontwerpmatig voordeel</h3>
-<div class="paragraph">
-<p>Het context object is geen “magische oplossing”, maar wel een nuttige stap om orde te brengen in gedeelde toestand.</p>
-</div>
-<div class="paragraph">
-<p>Het centrale idee is:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-Wat vroeger als class-level variabelen verspreid in <code>Game1</code> zat, brengen we samen in één object dat de actuele spelwereld en infrastructuur voorstelt.
-</blockquote>
-</div>
-<div class="paragraph">
-<p>Zo wordt <code>Game1</code> minder een opslagplaats van alles, en meer de plaats waar de game-loop draait en de context beheerd wordt.</p>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_gamesettings"><a class="anchor" href="#_gamesettings"></a>GameSettings</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>In veel games zitten constanten verspreid doorheen de code:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>snelheden</p>
-</li>
-<li>
-<p>spawn tijden</p>
-</li>
-<li>
-<p>schaal</p>
-</li>
-<li>
-<p>schermlimieten</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Dit maakt de code moeilijk aanpasbaar.</p>
-</div>
-<div class="paragraph">
-<p>Daarom centraliseren we alle constanten.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class GameSettings
-{
-    public const float PlayerSpeed = 200f;
-    public const float SharkSpeed = 150f;
-
-    public const int SharkSpawnInterval = 2000;
-
-    public const float PlayerScale = 1f;
-    public const float SharkScale = 1f;
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Voordelen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>configuratie op één plaats</p>
-</li>
-<li>
-<p>eenvoudiger balancen van gameplay</p>
-</li>
-<li>
-<p>duidelijk onderscheid tussen code en configuratie</p>
-</li>
-</ul>
-</div>
-<div class="admonitionblock tip">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-tip" title="Tip"></i>
-</td>
-<td class="content">
-Dit hoeven geen constanten te zijn, dit kan ook aanpasbare eigenschappen zijn binnen de GameSettings zodat deze bv. uit een bestand komen, of aanpasbaar zijn tijdens het spel.
-</td>
-</tr>
-</table>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_assetsmanager"><a class="anchor" href="#_assetsmanager"></a>AssetsManager</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>MonoGame gebruikt:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">Content.Load&lt;Texture2D&gt;("player")</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Problemen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>strings overal in code</p>
-</li>
-<li>
-<p>assets kunnen meerdere keren geladen worden</p>
-</li>
-<li>
-<p>refactoring is moeilijk</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>We maken een <strong>AssetsManager</strong>.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class AssetsManager
-{
-    private ContentManager _content;
-
-    private Dictionary&lt;string, Texture2D&gt; _textures
-        = new();
-
-    public AssetsManager(ContentManager content)
-    {
-        _content = content;
-    }
-
-    public Texture2D GetTexture(string name)
-    {
-        if (!_textures.ContainsKey(name))
-        {
-            _textures[name] =
-                _content.Load&lt;Texture2D&gt;(name);
-        }
-
-        return _textures[name];
-    }
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Assets namen worden constanten.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public static class AssetNames
-{
-    public const string Player = "player";
-    public const string Shark = "shark";
-    public const string Background = "background";
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Voordelen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>lazy loading</p>
-</li>
-<li>
-<p>caching</p>
-</li>
-<li>
-<p>minder string fouten</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Gebruik:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var tex = _context.Assets.GetTexture(AssetNames.Player);</code></pre>
-</div>
-</div>
-<div class="admonitionblock tip">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-tip" title="Tip"></i>
-</td>
-<td class="content">
-Kan ook als static klasse, hangt van de context af. Bij voorkeur proberen we wel statische klassen te vermijden
-</td>
-</tr>
-</table>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_sprite_basis_klasse"><a class="anchor" href="#_sprite_basis_klasse"></a>Sprite basis klasse</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>Momenteel worden objecten vaak voorgesteld door losse data:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>texture</p>
-</li>
-<li>
-<p>positie</p>
-</li>
-<li>
-<p>schaal</p>
-</li>
-<li>
-<p>snelheid</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Dit is niet objectgeoriënteerd (en komt al rap slordig en onoverzichtelijk over)</p>
-</div>
-<div class="paragraph">
-<p>We introduceren een <strong>basis Sprite klasse</strong>.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Sprite
-{
-    protected const float DEFAULT_SCALE = 1f;
-
-    public Texture2D Texture { get; init; }
-
-    public float Scale { get; init; }
-    public float Speed { get; init; }
-
-    // 'private set': we willen dat de positie enkel via methoden aangepast kan worden, niet rechtstreeks van buitenaf. Dit hangt natuurlijk af van de context, in sommige gevallen kan een publieke setter ook prima zijn.
-    public Vector2 Position { get; private set; }
-
-    public Sprite(Texture2D texture, Vector2 position, float speed, float scale = DEFAULT_SCALE)
-    {
-        Texture = texture;
-        Position = position;
-        Speed = speed;
-        Scale = scale;
-    }
-
-    public virtual void Update(GameTime gameTime)
-    {
-    }
-
-    public virtual void Draw(SpriteBatch spriteBatch)
-    {
-        spriteBatch.Draw(Texture, Position);
-    }
-
-    protected void UpdatePositionX(float delta)
-    {
-        Position = new Vector2(Position.X + delta, Position.Y);
-    }
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Dit wordt de basis voor alle objecten.</p>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_player_object"><a class="anchor" href="#_player_object"></a>Player object</h2>
-<div class="sectionbody">
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Player : Sprite
-{
-    private InputService _input;
-
-    public Player(Texture2D texture,
-                  Vector2 position,
-                  float speed,
-                  InputService input)
-        : base(texture, position, speed)
-    {
-        _input = input;
-    }
-
-    public override void Update(GameTime gameTime)
-    {
-        if (_input.ShouldGoRight())
-            UpdatePositionX(+Speed);
-
-        if (_input.ShouldGoLeft())
-            UpdatePositionX(-Speed);
-
-        ...
-        // We hebben natuurlijk ook nog Up &amp; Down
-    }
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Belangrijk:</p>
-</div>
-<div class="paragraph">
-<p>De player gebruikt <strong>InputService</strong>.</p>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_inputservice"><a class="anchor" href="#_inputservice"></a>InputService</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>De player moet niet weten hoe input precies werkt.</p>
-</div>
-<div class="paragraph">
-<p>We maken daarom een <strong>InputService</strong>.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class InputService
-{
-    // We hoeven de KeyboardFacade niet altijd als static te implementeren, je kan deze ook niet statisch maken en meegeven aan de InputService
-    private KeyboardFacade _keyboard;
-
-    public InputService(KeyboardFacade keyboard)
-    {
-        _keyboard = keyboard;
-    }
-
-    public bool ShouldGoLeft()
-        =&gt; _keyboard.IsKeyDown(Keys.Left);
-
-    public bool ShouldGoRight()
-        =&gt; _keyboard.IsKeyDown(Keys.Right);
-
-    ... // Andere methods
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Voordelen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>player kent keyboard niet</p>
-</li>
-<li>
-<p>input kan later vervangen worden</p>
-</li>
-<li>
-<p>duidelijke mapping van acties</p>
-</li>
-</ul>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_shark_object"><a class="anchor" href="#_shark_object"></a>Shark object</h2>
-<div class="sectionbody">
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Shark : Sprite
-{
-    public Shark(Texture2D texture,
-                 Vector2 position,
-                 float speed)
-        : base(texture, position, speed)
-    {
-    }
-
-    public override void Update(GameTime gameTime)
-    {
-        UpdatePositionX( - Speed);
-    }
-
-    ...
-}</code></pre>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_background_object"><a class="anchor" href="#_background_object"></a>Background object</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>Ook de achtergrond kan een sprite zijn.</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Background : Sprite
-{
-    public Background(Texture2D texture,
-                      Vector2 position)
-        : base(texture, position, 2f, DEFAULT_SCALE)
-    {
-    }
-
-    ...
-}</code></pre>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_factory_pattern"><a class="anchor" href="#_factory_pattern"></a>Factory pattern</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>Object creatie kan complex worden.</p>
-</div>
-<div class="paragraph">
-<p>Bijvoorbeeld:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">new Shark(texture, new Vector2(x,y))
-{
-    Speed = 150f,
-    Scale = 1f
-};</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Wanneer dit op meerdere plaatsen gebeurt, krijgen we duplicatie.</p>
-</div>
-<div class="paragraph">
-<p>Daarom gebruiken we een <a href="https://refactoring.guru/design-patterns/factory-method"><strong>Factory Pattern</strong></a>.</p>
-</div>
-<div class="admonitionblock tip">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-tip" title="Tip"></i>
-</td>
-<td class="content">
-Factories kunnen gemaakt worden per object type, of per domein. We kunnen een SharkFactory hebben, maar we zouden evengoed kunnen groeperen en een SpriteFactory of EnemyFactory hebben.
-</td>
-</tr>
-</table>
-</div>
-<div class="sect2">
-<h3 id="_sharkfactory"><a class="anchor" href="#_sharkfactory"></a>SharkFactory</h3>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class SharkFactory
-{
-    public Shark Create(Texture2D texture, float x, float y, float speed, float scale)
-    {
-        return new Shark(texture, new Vector2(x, y), speed, scale);
-    }
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Voordelen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>objectcreatie gecentraliseerd</p>
-</li>
-<li>
-<p>minder duplicatie</p>
-</li>
-<li>
-<p>zeer gemakkelijk om variaties te maken</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Bijvoorbeeld:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>CreateFastShark</code></p>
-</li>
-<li>
-<p><code>CreateBossShark</code></p>
-</li>
-<li>
-<p><code>CreateRandomShark</code></p>
-</li>
-</ul>
-</div>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_samenvatting"><a class="anchor" href="#_samenvatting"></a>Samenvatting</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>We hebben een aantal belangrijke OO concepten toegepast:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><strong>Inheritance</strong></p>
-</li>
-<li>
-<p><code>Sprite → Player</code></p>
-</li>
-<li>
-<p><code>Sprite → Shark</code></p>
-</li>
-<li>
-<p><code>Sprite → Background</code></p>
-</li>
-<li>
-<p><strong>Facade pattern</strong></p>
-</li>
-<li>
-<p><code>GraphicsFacade</code></p>
-</li>
-<li>
-<p><code>KeyboardFacade</code></p>
-</li>
-<li>
-<p><strong>Factory pattern</strong></p>
-</li>
-<li>
-<p><code>SharkFactory</code></p>
-</li>
-<li>
-<p><code>PlayerFactory</code></p>
-</li>
-<li>
-<p><strong>Service pattern</strong></p>
-</li>
-<li>
-<p><code>InputService</code></p>
-</li>
-<li>
-<p><strong>Context object</strong></p>
-</li>
-<li>
-<p>bundelt alle globale services</p>
-</li>
-<li>
-<p><strong>Assets manager</strong></p>
-</li>
-<li>
-<p>centraliseert asset loading</p>
-</li>
-<li>
-<p><strong>GameSettings</strong></p>
-</li>
-<li>
-<p>centraliseert configuratie</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Deze aanpak maakt de game:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>beter uitbreidbaar</p>
-</li>
-<li>
-<p>beter onderhoudbaar</p>
-</li>
-<li>
-<p>minder afhankelijk van MonoGame</p>
-</li>
-<li>
-<p>duidelijker qua verantwoordelijkheden</p>
-</li>
-</ul>
 </div>
 </div>
 </div>

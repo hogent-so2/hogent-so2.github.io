@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>MonoGame – Strategy Pattern :: Softwareontwerp 2 (BETA)</title>
+    <title>Les 11 — Bewegingsgedrag, instellingen en gebeurtenissen :: Softwareontwerp 2 (BETA)</title>
     <meta name="generator" content="Antora 3.1.14">
     <link rel="stylesheet" href="../_/css/site.css">
   </head>
@@ -99,10 +99,10 @@
     <a class="nav-link" href="31-monogame-statemachine.html">State pattern</a>
   </li>
       <li class="nav-item is-active" data-depth="2">
-    <a class="nav-link" href="32-monogame-more_oo.html">Objectgeoriënteerd</a>
+    <a class="nav-link" href="32-monogame-more_oo.html">Spelobjecten en samenwerking</a>
   </li>
       <li class="nav-item is-active is-current-page" data-depth="2">
-    <a class="nav-link" href="33-monogame-strategy.html">Strategy</a>
+    <a class="nav-link" href="33-monogame-strategy.html">Gedrag en gebeurtenissen</a>
   </li>
 </ul>
   </li>
@@ -132,7 +132,7 @@
   <ul>
     <li><a href="01-klassen-objecten.html">Softwareontwerp 2</a></li>
     <li>MonoGame</li>
-    <li><a href="33-monogame-strategy.html">Strategy</a></li>
+    <li><a href="33-monogame-strategy.html">Gedrag en gebeurtenissen</a></li>
   </ul>
 </nav>
 </div>
@@ -141,466 +141,860 @@
   <div class="toc-menu"></div>
 </aside>
 <article class="doc">
-<h1 class="page">MonoGame – Strategy Pattern</h1>
-<div class="sect1">
-<h2 id="_situering"><a class="anchor" href="#_situering"></a>Situering</h2>
+<h1 class="page">Les 11 — Bewegingsgedrag, instellingen en gebeurtenissen</h1>
+<div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>We gaan verder met de code van de vorige les en gaan eens kijken naar het bewegingsgedrag van de haai. Tot nu toe zit het gedrag van de haai (de beweging) rechtstreeks in de klasse zelf.</p>
+<p>We werken verder op <a href="32-monogame-more_oo.html" class="xref page">les 10</a>. Pikachu kan in vier richtingen bewegen en verliest een leven als hij een haai raakt. In deze les krijgen haaien verschillende bewegingen. De <code>EnemySpawner</code> uit les 10 bepaalt wanneer er een haai bij mag. Een nieuwe klasse, <code>SharkFactory</code>, kiest bij het aanmaken welke beweging die haai krijgt. Daarna voegen we instellingen voor een speelsessie toe en laten we een teller reageren wanneer Pikachu een haai ontwijkt.</p>
 </div>
 <div class="paragraph">
-<p>Je hebt iets zoals:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Shark : Sprite
-{
-    ...
-
-    public override void Update(GameTime gameTime)
-    {
-        Position.Y += Speed;
-    }
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Dit werkt, maar heeft een belangrijk nadeel:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-Het gedrag van de haai zit vast in de klasse zelf.
-</blockquote>
-</div>
-<div class="paragraph">
-<p>Wat als we variatie willen?</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>sommige haaien bewegen recht naar links</p>
-</li>
-<li>
-<p>andere bewegen zigzag</p>
-</li>
-<li>
-<p>andere bewegen sneller of trager</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Dan moeten we de klasse aanpassen of dupliceren.</p>
+<p>In <a href="https://github.com/hogent-so2/software-ontwerp-2-source/tree/main/MonoGame/SO2_Les11_MonoGame_Gedrag">de referentie van les 11</a> vind je de game met twee bewegingen voor de haaien, twee moeilijkheidsgraden en een teller voor ontweken haaien.</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_zonder_strategy_pattern"><a class="anchor" href="#_zonder_strategy_pattern"></a>Zonder Strategy Pattern</h2>
+<h2 id="vertrekpunt"><a class="anchor" href="#vertrekpunt"></a>Vertrekpunt</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Een typische (maar minder goede) oplossing is:</p>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public enum SharkMovementType
-{
-    Straight,
-    Diagonal
-}</code></pre>
-</div>
-</div>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Shark : Sprite
-{
-    public float Speed { get; set; }
-    public SharkMovementType MovementType { get; set; }
-
-    ...
-
-    public override void Update(GameTime gameTime)
-    {
-        if (MovementType == SharkMovementType.Straight)
-        {
-            Position.Y += Speed;
-        }
-        else if (MovementType == SharkMovementType.Diagonal)
-        {
-            Position.X -= Speed;
-            Position.Y += 1;
-        }
-    }
-}</code></pre>
-</div>
+<p><code>PlayState</code> bewaart de speler, de achtergrond, de haaienlijst en één <code>EnemySpawner</code> voor deze speelsessie. De spawner houdt het interval bij. Wanneer er een haai mag verschijnen, geeft hij die terug en voegt de state haar toe aan de lijst. Bij een botsing vraagt <code>PlayState</code> de speler om een leven af te trekken en verwijdert ze de betrokken haai.</p>
 </div>
 <div class="paragraph">
-<p>Problemen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p><code>Shark</code> krijgt meerdere verantwoordelijkheden</p>
-</li>
-<li>
-<p><code>if/else</code> groeit naarmate er meer types bijkomen</p>
-</li>
-<li>
-<p>elke nieuwe beweging vereist aanpassing van de klasse</p>
-</li>
-<li>
-<p>moeilijk uitbreidbaar</p>
-</li>
-</ul>
+<p>Die samenwerking blijft behouden. Tijdens pauze wordt de speelstate niet bijgewerkt en blijven dezelfde spelobjecten bestaan. Een nieuw spel krijgt nieuwe spelgegevens. <code>Draw</code> tekent de bewaarde gegevens en verandert ze niet.</p>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_strategy_pattern"><a class="anchor" href="#_strategy_pattern"></a>Strategy Pattern</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>In plaats van het gedrag in de klasse zelf te stoppen:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-We halen het gedrag eruit en stoppen het in aparte objecten.
-</blockquote>
-</div>
-<div class="paragraph">
-<p>De haai krijgt dan een <strong>strategie</strong> die bepaalt hoe hij beweegt door middel van het toepassen van het <a href="https://refactoring.guru/design-patterns/strategy"><strong>Strategy Pattern</strong></a>.</p>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_stap_1_interface"><a class="anchor" href="#_stap_1_interface"></a>Stap 1 – Interface</h2>
-<div class="sectionbody">
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public interface ISharkMovementStrategy
-{
-    void Update(Shark shark);
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Deze interface zegt:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-Elke beweging moet weten hoe ze een haai moet updaten.
-</blockquote>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_stap_2_concrete_strategieën"><a class="anchor" href="#_stap_2_concrete_strategieën"></a>Stap 2 – Concrete strategieën</h2>
+<h2 id="vaste-basis"><a class="anchor" href="#vaste-basis"></a>Bewegingsgedrag onderbrengen in een strategie</h2>
 <div class="sectionbody">
 <div class="sect2">
-<h3 id="_rechte_beweging"><a class="anchor" href="#_rechte_beweging"></a>Rechte beweging</h3>
-<div class="listingblock">
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class StraightMovementStrategy : IMovementStrategy
-{
-    public void Update(Shark shark)
-    {
-        shark.UpdatePositionX( - shark.Speed);
-    }
-}</code></pre>
+<h3 id="_een_berekening_laten_uitvoeren_door_een_ander_object"><a class="anchor" href="#_een_berekening_laten_uitvoeren_door_een_ander_object"></a>Een berekening laten uitvoeren door een ander object</h3>
+<div class="paragraph">
+<p>Een haai beweegt nu steeds recht naar links. We willen daarnaast haaien die schuin naar links en beneden bewegen. De texture, schaal, botsingen en opruimregel blijven dezelfde. Alleen de berekening van de verplaatsing verschilt.</p>
 </div>
+<div class="paragraph">
+<p>Voor deze twee eenvoudige bewegingen zou een richtingsvector als parameter volstaan. Met <code>direction * speed * elapsedSeconds</code> kan dezelfde formule beide verplaatsingen berekenen.</p>
+</div>
+<div class="paragraph">
+<p>We kiezen hier een andere uitwerking om de bewegingsberekening afzonderlijk te kunnen vervangen. Iedere haai krijgt een object dat haar verplaatsing berekent. Later kan zo&#8217;n object ook een berekening met eigen gegevens uitvoeren, bijvoorbeeld een beweging die na een bepaalde tijd van richting verandert. De haai gebruikt steeds dezelfde afspraak om een verplaatsing op te vragen.</p>
+</div>
+<div class="paragraph">
+<p>Dat is het <strong>Strategy Pattern</strong>: verschillende uitvoeringen van een taak krijgen hetzelfde contract. We gebruiken <strong>compositie</strong>: een haai heeft een bewegingsobject. Ze hoeft geen subklasse zoals <code>StraightShark</code> of <code>DiagonalShark</code> te worden om een andere berekening te gebruiken.</p>
+</div>
+<div class="paragraph">
+<p>Dit sluit aan op <code>IPlayerInput</code> uit les 10. De speler leest bijvoorbeeld <code>IsRight</code> op zijn bediening en verplaatst zich naar rechts als die waarde <code>true</code> is. De haai vraagt haar bewegingsstrategie om een verplaatsing en past die toe. Beide spelobjecten ontvangen hun implementatie via de constructor.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_diagonal_beweging"><a class="anchor" href="#_diagonal_beweging"></a>Diagonal beweging</h3>
+<h3 id="_de_afspraak_voor_een_beweging"><a class="anchor" href="#_de_afspraak_voor_een_beweging"></a>De afspraak voor een beweging</h3>
+<div class="paragraph">
+<p>De strategie krijgt de snelheid en de verstreken tijd en geeft een <code>Vector2</code> terug. Maak de map <code>Movement</code> en voeg deze interface toe:</p>
+</div>
 <div class="listingblock">
+<div class="title">Movement/IMovementStrategy.cs</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class DiagonalMovementStrategy : IMovementStrategy
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using Microsoft.Xna.Framework;
+
+namespace MonoGame_Pikachu.Movement;
+
+public interface IMovementStrategy
 {
-    public void Update(Shark shark)
-    {
-        shark.UpdatePosition(-shark.Speed, shark.Speed * 0.25F);
-    }
+    // speed is de horizontale snelheid; het resultaat is een verplaatsing.
+    // De haai telt die verplaatsing bij haar eigen positie op.
+    Vector2 GetDisplacement(float speed, float elapsedSeconds);
 }</code></pre>
 </div>
 </div>
+<div class="paragraph">
+<p><code>speed</code> is hier de horizontale snelheid in pixels per seconde. <code>elapsedSeconds</code> is de verstreken speeltijd van deze update. Beide waarden zijn niet negatief. Het resultaat is een verplaatsing die bij de huidige positie wordt opgeteld. Bij nul verstreken tijd is die verplaatsing nul.</p>
 </div>
+<div class="paragraph">
+<p>De strategie ontvangt geen volledige <code>Shark</code>. Ze heeft voor deze berekening geen texture, collectie of state nodig. <code>Shark</code> blijft zelf eigenaar van haar positie en past het resultaat toe.</p>
 </div>
-</div>
-<div class="sect1">
-<h2 id="_stap_3_integratie_in_shark"><a class="anchor" href="#_stap_3_integratie_in_shark"></a>Stap 3 – Integratie in Shark</h2>
-<div class="sectionbody">
-<div class="listingblock">
+<div class="imageblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public class Shark : Sprite
-{
-    private IMovementStrategy _movementStrategy;
+<img src="_images/game/strategy-movement.svg" alt="Klassendiagram: Shark bewaart een IMovementStrategy; StraightMovementStrategy en DiagonalMovementStrategy implementeren die interface.">
+</div>
+<div class="title">Figure 1. Shark gebruikt een bewegingsobject via de interface</div>
+</div>
+<div class="paragraph">
+<p>De gewone pijl stelt de bewaarde verwijzing voor. De gestippelde pijlen met een driehoek tonen welke klassen de interface implementeren. De haai gebruikt de interface; de concrete klasse bepaalt de berekening.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_bestaande_beweging_verplaatsen"><a class="anchor" href="#_de_bestaande_beweging_verplaatsen"></a>De bestaande beweging verplaatsen</h3>
+<div class="paragraph">
+<p>De formule uit <code>Shark.Update</code> komt in de eerste implementatie:</p>
+</div>
+<div class="listingblock">
+<div class="title">Movement/StraightMovementStrategy.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using Microsoft.Xna.Framework;
 
-    public Shark(Texture2D texture,
-                 Vector2 position,
-                 IMovementStrategy movementStrategy)
-        : base(texture, position)
+namespace MonoGame_Pikachu.Movement;
+
+// Dezelfde berekening als in les 10, nu achter het bewegingscontract.
+public class StraightMovementStrategy : IMovementStrategy
+{
+    public Vector2 GetDisplacement(float speed, float elapsedSeconds)
+        =&gt; new Vector2(-speed * elapsedSeconds, 0);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De negatieve X-waarde laat de haai naar links bewegen. De Y-verplaatsing is nul.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_shark_gebruikt_de_strategie"><a class="anchor" href="#_shark_gebruikt_de_strategie"></a>Shark gebruikt de strategie</h3>
+<div class="paragraph">
+<p>De haai ontvangt de strategie via haar constructor en bewaart een referentie van het type <code>IMovementStrategy</code>. Dit is dezelfde constructorinjectie als bij de services in MAUI en de invoer in les 10. Vervang <code>GameObjects/Shark.cs</code> door:</p>
+</div>
+<div class="listingblock">
+<div class="title">GameObjects/Shark.cs - met strategie</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame_Pikachu.Movement;
+
+namespace MonoGame_Pikachu.GameObjects;
+
+public class Shark : Sprite
+{
+    private readonly IMovementStrategy _movementStrategy;
+
+    public float Speed { get; }
+    public bool IsOutsideLeftEdge =&gt; Position.X + Width &lt;= 0;
+
+    public Shark(Texture2D texture, Vector2 position, float speed, float scale,
+        IMovementStrategy movementStrategy)
+        : base(texture, position, scale)
     {
+        ArgumentNullException.ThrowIfNull(movementStrategy);
+        if (speed &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(speed));
+
         _movementStrategy = movementStrategy;
+        Speed = speed;
+    }
+
+    public void Update(GameTime gameTime)
+    {
+        float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        Vector2 displacement = _movementStrategy.GetDisplacement(Speed, elapsedSeconds);
+        Move(displacement.X, displacement.Y);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>PlayState</code> roept zoals in les 10 <code>shark.Update(gameTime)</code> aan. Stel dat de haai op X = 200 staat. De strategie berekent bij 120 pixels per seconde na een halve seconde een verplaatsing van <code>(-60, 0)</code>. De haai past die toe met <code>Move</code> en staat nu op X = 140.</p>
+</div>
+<div class="paragraph">
+<p>De haai krijgt haar strategie bij het aanmaken. In les 10 gebeurt dat in <code>Spawning/EnemySpawner.cs</code>. Voeg daar <code>using MonoGame_Pikachu.Movement;</code> toe. Vervang het laatste deel van <code>SpawnIfDue</code>, vanaf de berekening van <code>maximumY</code>, door:</p>
+</div>
+<div class="listingblock">
+<div class="title">EnemySpawner - een rechte strategie meegeven</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">float maximumY = screenHeight - _sharkTexture.Height * SHARK_SCALE;
+float spawnY = Random.Shared.NextSingle() * maximumY;
+return new Shark(_sharkTexture, new Vector2(screenWidth, spawnY),
+    ENEMY_SPEED_IN_PIX_PER_SEC, SHARK_SCALE, new StraightMovementStrategy());</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Start de game. De haaien zwemmen weer recht naar links zoals in les 10. De berekening gebeurt nu in het meegegeven object.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_diagonale_beweging"><a class="anchor" href="#_een_diagonale_beweging"></a>Een diagonale beweging</h3>
+<div class="paragraph">
+<p>Een tweede implementatie voegt een verticale verplaatsing naar beneden toe:</p>
+</div>
+<div class="listingblock">
+<div class="title">Movement/DiagonalMovementStrategy.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using Microsoft.Xna.Framework;
+
+namespace MonoGame_Pikachu.Movement;
+
+// Ook met een richtingsparameter te beschrijven; dit voorbeeld toont
+// hoe een andere implementatie hetzelfde contract kan gebruiken.
+public class DiagonalMovementStrategy : IMovementStrategy
+{
+    public Vector2 GetDisplacement(float speed, float elapsedSeconds)
+        =&gt; new Vector2(-speed * elapsedSeconds, speed * 0.25f * elapsedSeconds);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Bij snelheid <code>120</code> en één seconde verstreken tijd is het resultaat <code>(-120, 30)</code>: 120 pixels naar links en 30 pixels naar beneden. De parameter blijft de horizontale snelheid voorstellen. De totale afgelegde afstand is bij deze diagonale beweging dus iets groter.</p>
+</div>
+<div class="paragraph">
+<p>Geef bij het aanmaken van de haai in <code>EnemySpawner.SpawnIfDue</code> nu <code>new DiagonalMovementStrategy()</code> mee. Start de game. Dezelfde <code>Shark.Update</code> past ook deze verplaatsing toe. Een haai die laag in beeld verschijnt, kan nu langs de onderrand verdwijnen.</p>
+</div>
+<div class="paragraph">
+<p>We willen dat zo&#8217;n haai langs de onderrand verder naar links zwemt. De haai kent haar eigen positie en geschaalde hoogte. Met de hoogte van het venster kan ze na het bewegen haar Y-positie begrenzen. De X-positie mag links buiten beeld komen, zodat <code>PlayState</code> de haai kan opruimen.</p>
+</div>
+<div class="listingblock">
+<div class="title">Shark - binnen de boven- en onderrand blijven</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public void Update(GameTime gameTime, int screenHeight)
+{
+    float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
+    Vector2 displacement = _movementStrategy.GetDisplacement(Speed, elapsedSeconds);
+    Move(displacement.X, displacement.Y);
+
+    float maximumY = Math.Max(0, screenHeight - Height);
+    SetPosition(new Vector2(Position.X,
+        MathHelper.Clamp(Position.Y, 0, maximumY)));
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Geef in <code>PlayState.UpdateEnemies</code> de schermhoogte mee wanneer je een haai bijwerkt:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - haaien met schermhoogte bijwerken</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void UpdateEnemies(GameTime gameTime)
+{
+    foreach (var shark in _sharks)
+        shark.Update(gameTime, Context.ScreenHeight);
+}</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_strategie_blijft_bij_haar_haai"><a class="anchor" href="#_een_strategie_blijft_bij_haar_haai"></a>Een strategie blijft bij haar haai</h3>
+<div class="paragraph">
+<p>Tijdens een update roept <code>Game1</code> de actieve state aan. <code>PlayState</code> werkt de haaien bij en iedere haai vraagt haar eigen strategie om een verplaatsing. De strategie geeft het resultaat terug; de haai verandert haar positie. Bij het tekenen wordt die nieuwe positie gebruikt.</p>
+</div>
+<div class="paragraph">
+<p>De strategie wordt bij de creatie van de haai gekozen en blijft daarna bewaard. Ze wordt niet bij iedere update opnieuw aangemaakt. Tijdens pauze wordt de speelstate niet bijgewerkt, maar blijven de haai en haar strategie bestaan.</p>
+</div>
+<div class="paragraph">
+<p>Een nieuwe bewegingsberekening kan dezelfde interface implementeren. Daardoor hoeft <code>Shark.Update</code> geen extra voorwaarde te krijgen voor ieder soort beweging. De code die een concrete strategie kiest, moet die nieuwe mogelijkheid wel kunnen aanmaken.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_strategy_en_state"><a class="anchor" href="#_strategy_en_state"></a>Strategy en State</h3>
+<div class="paragraph">
+<p>Beide patterns gebruiken een object waaraan werk wordt doorgegeven. Het doel van die samenwerking verschilt:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 40%;">
+<col style="width: 40%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Onderdeel</th>
+<th class="tableblock halign-left valign-top">State in onze game</th>
+<th class="tableblock halign-left valign-top">Strategy bij de haai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Doel</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gedrag laten afhangen van de actieve speltoestand, zoals spelen of pauze.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Een bewegingsberekening kunnen vervangen.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Samenwerking</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Game1</code> geeft <code>Update</code> en <code>Draw</code> door aan de actieve state.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>Shark</code> vraagt een verplaatsing aan haar bewegingsstrategie.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Keuze</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Een state kan via <code>Game1</code> een volgende state activeren.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">De code die een haai aanmaakt kiest haar strategie. De strategieën kennen elkaar niet.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>In deze uitwerking houdt elke haai de strategie waarmee ze begon. Later <a href="#wisselen">vervang je de strategie tijdens het spelen</a>. Dezelfde haai zwemt dan op een andere manier verder.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="strategie-factory"><a class="anchor" href="#strategie-factory"></a>Haaien aanmaken met een factory</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_de_creatiekeuze_apart_onderbrengen"><a class="anchor" href="#_de_creatiekeuze_apart_onderbrengen"></a>De creatiekeuze apart onderbrengen</h3>
+<div class="paragraph">
+<p><code>EnemySpawner</code> weet wanneer er een haai mag verschijnen. Tot nu toe maakt hij die haai ook zelf. We willen dat bij elk spawnmoment zowel een rechte als een diagonale beweging mogelijk is. Het kiezen van de beweging en het samenstellen van de haai brengen we onder in <code>SharkFactory</code>.</p>
+</div>
+<div class="paragraph">
+<p>In de <a href="03-RDD-GRASP.html#_bewonerfactory" class="xref page">OO-herhaling</a> koos <code>BewonerFactory</code> welk soort bewoner werd aangemaakt. Hier kiest <code>SharkFactory</code> de beweging die een nieuwe haai meekrijgt. Ze bewaart daarvoor de gedeelde texture, snelheid en schaal en bepaalt de beginpositie. Maak <code>Factories/SharkFactory.cs</code>.</p>
+</div>
+<div class="listingblock">
+<div class="title">Factories/SharkFactory.cs - met strategiekeuze</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame_Pikachu.GameObjects;
+using MonoGame_Pikachu.Movement;
+
+namespace MonoGame_Pikachu.Factories;
+
+public class SharkFactory
+{
+    private readonly Texture2D _texture;
+    private readonly float _speed;
+    private readonly float _scale;
+
+    public SharkFactory(Texture2D texture, float speed, float scale)
+    {
+        ArgumentNullException.ThrowIfNull(texture);
+        if (speed &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(speed));
+        if (scale &lt;= 0)
+            throw new ArgumentOutOfRangeException(nameof(scale));
+
+        _texture = texture;
+        _speed = speed;
+        _scale = scale;
+    }
+
+    public Shark CreateAtRightEdge(int screenWidth, int screenHeight)
+    {
+        float maximumY = screenHeight - _texture.Height * _scale;
+        if (maximumY &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(screenHeight),
+                "De geschaalde haai moet in het venster passen.");
+
+        float spawnY = Random.Shared.NextSingle() * maximumY;
+        // De factory kiest; Shark gebruikt daarna alleen IMovementStrategy.
+        IMovementStrategy movementStrategy = CreateMovement();
+        return new Shark(_texture, new Vector2(screenWidth, spawnY),
+            _speed, _scale, movementStrategy);
+    }
+
+    private IMovementStrategy CreateMovement()
+    {
+        if (Random.Shared.Next(2) == 0)
+            return new StraightMovementStrategy();
+
+        return new DiagonalMovementStrategy();
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>CreateMovement</code> kiest willekeurig één van de twee concrete strategieën. De <code>if</code> hoort bij het kiezen van een object. Tijdens het bewegen gebruikt <code>Shark</code> alleen de interface. De keuze en de uitvoering staan daardoor op verschillende plaatsen.</p>
+</div>
+<div class="paragraph">
+<p>Iedere aanroep van de factory maakt een nieuwe haai en een nieuw strategieobject. De twee huidige strategieën hebben geen veranderende velden. Met afzonderlijke instanties kan een latere strategie ook eigen gegevens bewaren zonder die met andere haaien te delen.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_factory_gebruiken"><a class="anchor" href="#_de_factory_gebruiken"></a>De factory gebruiken</h3>
+<div class="paragraph">
+<p>De spawner krijgt de factory via zijn constructor. Zodra het interval verstreken is en er plaats is voor een haai, vraagt hij de factory om er een te maken. De snelheid en schaal horen nu bij de factory. Het interval en het maximumaantal horen bij de spawner. Vervang <code>Spawning/EnemySpawner.cs</code> door deze versie.</p>
+</div>
+<div class="listingblock">
+<div class="title">Spawning/EnemySpawner.cs - met factory</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using System;
+using Microsoft.Xna.Framework;
+using MonoGame_Pikachu.Factories;
+using MonoGame_Pikachu.GameObjects;
+
+namespace MonoGame_Pikachu.Spawning;
+
+public class EnemySpawner
+{
+    private readonly SharkFactory _sharkFactory;
+    private readonly int _intervalInMilliseconds;
+    private readonly int _maximumEnemyCount;
+    private double _elapsedMilliseconds;
+
+    public EnemySpawner(SharkFactory sharkFactory, int intervalInMilliseconds, int maximumEnemyCount)
+    {
+        ArgumentNullException.ThrowIfNull(sharkFactory);
+        if (intervalInMilliseconds &lt;= 0)
+            throw new ArgumentOutOfRangeException(nameof(intervalInMilliseconds));
+        if (maximumEnemyCount &lt; 0)
+            throw new ArgumentOutOfRangeException(nameof(maximumEnemyCount));
+
+        _sharkFactory = sharkFactory;
+        _intervalInMilliseconds = intervalInMilliseconds;
+        _maximumEnemyCount = maximumEnemyCount;
+    }
+
+    public Shark? SpawnIfDue(GameTime gameTime, int activeEnemyCount, int screenWidth, int screenHeight)
+    {
+        _elapsedMilliseconds += gameTime.ElapsedGameTime.TotalMilliseconds;
+        if (_elapsedMilliseconds &lt; _intervalInMilliseconds)
+            return null;
+
+        // Ook bij een volle lijst begint een nieuw interval.
+        _elapsedMilliseconds = 0;
+        if (activeEnemyCount &gt;= _maximumEnemyCount)
+            return null;
+
+        return _sharkFactory.CreateAtRightEdge(screenWidth, screenHeight);
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Factories;</code> toe in <code>PlayState.cs</code>. Vervang in de constructor de regel <code>_enemySpawner = new EnemySpawner(Context.SharkTexture);</code> door de twee regels hieronder. We gebruiken de waarden uit les 10.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - de spawner zijn factory meegeven</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">var sharkFactory = new SharkFactory(Context.SharkTexture, speed: 120f, scale: 0.30f);
+_enemySpawner = new EnemySpawner(sharkFactory, intervalInMilliseconds: 3000, maximumEnemyCount: 8);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Start het spel. Na drie seconden krijgt <code>PlayState</code> via <code>SpawnIfDue</code> een haai en voegt ze die toe aan de lijst. De aanroep uit les 10 werkt voor beide bewegingen, want de factory geeft in beide gevallen een <code>Shark</code> terug.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="instellingen"><a class="anchor" href="#instellingen"></a>Instellingen voor een speelsessie</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_dezelfde_berekening_met_andere_waarden"><a class="anchor" href="#_dezelfde_berekening_met_andere_waarden"></a>Dezelfde berekening met andere waarden</h3>
+<div class="paragraph">
+<p>Een rustige spelvariant krijgt tragere haaien en een langer spawninterval. De gekozen strategieën kunnen dezelfde berekeningen blijven uitvoeren met een andere snelheid. Daarvoor zijn geen <code>SlowShark</code> of <code>SlowMovementStrategy</code> nodig.</p>
+</div>
+<div class="paragraph">
+<p>We bundelen de waarden in <code>GameSettings</code>. Zo kan een speelsessie een samenhangende configuratie ontvangen. Maak <code>Configuration/GameSettings.cs</code>.</p>
+</div>
+<div class="listingblock">
+<div class="title">Configuration/GameSettings.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">namespace MonoGame_Pikachu.Configuration;
+
+public class GameSettings
+{
+    public float PlayerSpeedInPixelsPerSecond { get; init; } = 300f;
+    public float SharkSpeedInPixelsPerSecond { get; init; } = 120f;
+    public float BackgroundSpeedInPixelsPerSecond { get; init; } = 120f;
+    public int SharkSpawnIntervalInMilliseconds { get; init; } = 3000;
+    public int MaximumSharkCount { get; init; } = 8;
+    public float PlayerScale { get; init; } = 0.75f;
+    public float SharkScale { get; init; } = 0.30f;
+
+    // Iedere propertyaanroep maakt een nieuw instellingenobject.
+    // PlayState bewaart het gekozen object en hergebruikt het bij herstarten.
+    public static GameSettings Normal =&gt; new();
+    public static GameSettings Calm =&gt; new()
+    {
+        SharkSpeedInPixelsPerSecond = 90f,
+        SharkSpawnIntervalInMilliseconds = 4500
+    };
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>init</code> laat de waarden bij het aanmaken van het instellingenobject kiezen. Daarna kunnen ze niet via deze properties worden overschreven. De speler en de haai blijven hun eigen voorwaarden bewaken, zoals een niet-negatieve snelheid.</p>
+</div>
+<div class="paragraph">
+<p><code>Normal</code> en <code>Calm</code> zijn statische properties die telkens een <strong>nieuw</strong> <code>GameSettings</code>-object maken. <code>Calm</code> wijzigt twee beginwaarden; de andere krijgen hun standaardwaarde. De properties bewaren dus geen gedeeld, veranderend instellingenobject.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_instellingen_ontvangen_en_gebruiken"><a class="anchor" href="#_de_instellingen_ontvangen_en_gebruiken"></a>De instellingen ontvangen en gebruiken</h3>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Configuration;</code> en het veld <code>private readonly GameSettings _settings;</code> toe aan <code>PlayState</code>. Vervang de constructor door:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - instellingen ontvangen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public PlayState(Game1 context, GameSettings settings) : base(context)
+{
+    ArgumentNullException.ThrowIfNull(settings);
+    _settings = settings;
+    var sharkFactory = new SharkFactory(Context.SharkTexture,
+        _settings.SharkSpeedInPixelsPerSecond, _settings.SharkScale);
+    _enemySpawner = new EnemySpawner(sharkFactory,
+        _settings.SharkSpawnIntervalInMilliseconds, _settings.MaximumSharkCount);
+
+    _player = new Player(Context.PlayerTexture,
+        new Vector2(0, Context.ScreenHeight / 2),
+        _settings.PlayerSpeedInPixelsPerSecond, _settings.PlayerScale, Context.Input);
+    _background = new Background(Context.BackgroundTexture,
+        Context.ScreenHeight, _settings.BackgroundSpeedInPixelsPerSecond);
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De state bewaart de gekozen instellingen om er straks een nieuw spel mee te kunnen starten. De factory krijgt de snelheid en schaal van een haai. De spawner krijgt het interval en het maximumaantal. De constructor geeft ook de instellingen voor speler en achtergrond door. Verwijder de drie oude constanten <code>PLAYER_SPEED_IN_PIX_PER_SEC</code>, <code>PLAYER_SCALE</code> en <code>BACKGROUND_SPEED_IN_PIX_PER_SEC</code> uit <code>PlayState</code>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_kiezen_in_het_menu"><a class="anchor" href="#_kiezen_in_het_menu"></a>Kiezen in het menu</h3>
+<div class="paragraph">
+<p>Voeg in <code>MenuState</code> <code>using MonoGame_Pikachu.Configuration;</code> toe en vervang <code>Update</code> door:</p>
+</div>
+<div class="listingblock">
+<div class="title">MenuState - configuratie kiezen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public override void Update(GameTime gameTime)
+{
+    if (WasKeyPressed(Keys.Enter))
+    {
+        Context.ChangeState(new PlayState(Context, GameSettings.Normal));
+        return; // Hoogstens één stateovergang per update.
+    }
+
+    if (WasKeyPressed(Keys.D2))
+    {
+        Context.ChangeState(new PlayState(Context, GameSettings.Calm));
+        return;
+    }
+
+    if (WasKeyPressed(Keys.H))
+        Context.ChangeState(new HelpState(Context));
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Pas de menu-instructie aan naar <code>Enter: normaal | 2: rustig</code>. Het menu kiest de instellingen en maakt daarmee een speelsessie. Een haai hoeft niet te weten of haar snelheid uit de normale of rustige configuratie komt.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_hervatten_en_opnieuw_beginnen"><a class="anchor" href="#_hervatten_en_opnieuw_beginnen"></a>Hervatten en opnieuw beginnen</h3>
+<div class="paragraph">
+<p>Hervatten gebruikt dezelfde <code>PlayState</code> en dezelfde spelgegevens. Bij opnieuw beginnen zijn nieuwe spelobjecten nodig, met dezelfde instellingen. Voeg aan <code>PlayState</code> toe:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - nieuw spel met dezelfde instellingen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public PlayState CreateNewSession() =&gt; new PlayState(Context, _settings);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Opnieuw beginnen met <code>N</code> was een uitbreiding in les 9. Heeft je pauzemenu die optie al, vervang dan <code>new PlayState(Context)</code> door <code>_previousState.CreateNewSession()</code>. Heeft je menu alleen de optie om te hervatten, neem dan onderstaande <code>Update</code> over en vermeld <code>N: nieuw spel</code> in de pauzetekst.</p>
+</div>
+<div class="listingblock">
+<div class="title">PauseState - hervatten of opnieuw beginnen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public override void Update(GameTime gameTime)
+{
+    if (WasKeyPressed(Keys.Enter))
+    {
+        Context.ChangeState(_previousState);
+        return;
+    }
+
+    if (WasKeyPressed(Keys.N))
+        Context.ChangeState(_previousState.CreateNewSession());
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Een rustige sessie opnieuw beginnen levert bijvoorbeeld een nieuwe speler met drie levens, een lege haaienlijst en een nieuwe spawnteller op. De haaien die daarna verschijnen gebruiken nog steeds snelheid <code>90</code> en een spawninterval van <code>4500</code> milliseconden. De instellingen worden hergebruikt; de veranderende spelgegevens worden opnieuw aangemaakt.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="gebeurtenissen"><a class="anchor" href="#gebeurtenissen"></a>Een gebeurtenis melden</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_ontweken_haaien_tellen"><a class="anchor" href="#_ontweken_haaien_tellen"></a>Ontweken haaien tellen</h3>
+<div class="paragraph">
+<p>We tellen hoeveel haaien Pikachu heeft ontweken. Een haai telt mee zodra ze volledig links uit beeld zwemt zonder Pikachu te raken. Bij een botsing verliest Pikachu een leven en verdwijnt de haai. <code>PlayState</code> kent de reden voor het verwijderen en kan dus bepalen wanneer een haai meetelt.</p>
+</div>
+<div class="paragraph">
+<p>Voor één teller kan de state rechtstreeks een methode van een tellerobject aanroepen. Dat is een eenvoudige, geldige oplossing. Als later ook een logboek of een andere ontvanger op hetzelfde feit moet reageren, zou de opruimcode iedere reactie afzonderlijk moeten aanroepen.</p>
+</div>
+<div class="paragraph">
+<p>Via een <strong>event</strong> meldt <code>PlayState</code> dat Pikachu een haai heeft ontweken. Objecten die daarop willen reageren, registreren een methode bij dat event. Zo kan er een ontvanger bijkomen zonder de opruimcode uit te breiden met een extra aanroep. De code die de samenwerking samenstelt, verbindt de ontvangers.</p>
+</div>
+<div class="paragraph">
+<p>Je kent C#-events al uit de MAUI-les. Daar meldt een viewmodel via <code>PropertyChanged</code> dat een property veranderd is, zodat de binding de nieuwe waarde kan lezen. In deze game meldt <code>PlayState</code> via <code>SharkAvoided</code> dat Pikachu een haai heeft ontweken. De teller reageert op die gebeurtenis.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_ontvanger_voor_de_telling"><a class="anchor" href="#_een_ontvanger_voor_de_telling"></a>Een ontvanger voor de telling</h3>
+<div class="paragraph">
+<p>Maak <code>Statistics/RunStatistics.cs</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">Statistics/RunStatistics.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">namespace MonoGame_Pikachu.Statistics;
+
+// Telt alleen gemelde gebeurtenissen. Kent geen sprites, lijst of MonoGame.
+public class RunStatistics
+{
+    public int AvoidedSharks { get; private set; }
+
+    // Eén eventmelding betekent één ontweken haai. De eventparameters
+    // horen bij EventHandler; deze ontvanger heeft hun inhoud niet nodig.
+    public void OnSharkAvoided(object? sender, EventArgs args)
+    {
+        AvoidedSharks++;
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Deze klasse kent geen spelobjecten of MonoGame. Ze verhoogt haar teller wanneer haar methode wordt aangeroepen. <code>OnSharkAvoided</code> heeft de vorm die bij <code>EventHandler</code> hoort: een parameter voor de afzender (<code>sender</code>) en een parameter voor aanvullende gegevens (<code>args</code>). De teller gebruikt die parameters niet; één melding is voldoende om één bij te tellen.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_de_ontvanger_verbinden_met_het_event"><a class="anchor" href="#_de_ontvanger_verbinden_met_het_event"></a>De ontvanger verbinden met het event</h3>
+<div class="paragraph">
+<p>Voeg <code>using MonoGame_Pikachu.Statistics;</code> en deze leden toe aan <code>PlayState</code>:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - gebeurtenis en ontvanger</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private readonly RunStatistics _statistics = new();
+public event EventHandler? SharkAvoided;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>event EventHandler</code> declareert een gebeurtenis waarop methoden met de beschreven parameters kunnen reageren. Het vraagteken bij <code>EventHandler?</code> geeft aan dat er ook geen geregistreerde ontvanger kan zijn.</p>
+</div>
+<div class="paragraph">
+<p>Voeg eenmaal in de constructor, na het bewaren van <code>_settings</code>, deze regel toe:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - abonnement</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">SharkAvoided += _statistics.OnSharkAvoided;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>+=</code> registreert de methode. De methode wordt op dat moment nog niet uitgevoerd; daarom staan er geen aanroephaakjes achter <code>OnSharkAvoided</code>. De registratie blijft bestaan tijdens de speelsessie. Ze hoort niet in <code>Update</code> of <code>Draw</code>, waar dezelfde methode steeds opnieuw geregistreerd zou worden.</p>
+</div>
+<div class="paragraph">
+<p><code>PlayState</code> kent hier de concrete teller om de samenwerking op te zetten en het resultaat te tonen. De opruimmethode hoeft alleen het event te melden. De haai kent de teller niet, en de teller heeft geen verwijzing naar de speelstate nodig.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_het_event_melden_na_het_verwijderen"><a class="anchor" href="#_het_event_melden_na_het_verwijderen"></a>Het event melden na het verwijderen</h3>
+<div class="paragraph">
+<p>Vervang <code>RemoveEnemiesOutsideWindow</code> door:</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - verwijderen en melden</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void RemoveEnemiesOutsideWindow()
+{
+    for (int index = _sharks.Count - 1; index &gt;= 0; index--)
+    {
+        if (_sharks[index].IsOutsideLeftEdge)
+        {
+            _sharks.RemoveAt(index);
+            // Meld alleen deze reden van verwijderen. Botsingen tellen niet mee.
+            SharkAvoided?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>De state verwijdert eerst de haai en roept daarna met <code>Invoke</code> de geregistreerde methoden aan. <code>this</code> is de afzender: de huidige <code>PlayState</code>. <code>EventArgs.Empty</code> geeft aan dat deze melding geen aanvullende gegevens bevat. <code>?.Invoke</code> voert de aanroep alleen uit als er een ontvanger is.</p>
+</div>
+<div class="paragraph">
+<p>In ons voorbeeld voert die aanroep meteen <code>RunStatistics.OnSharkAvoided</code> uit, waardoor de teller met één verhoogt. Daarna gaat de opruimlus verder. De verwijderde haai staat in de volgende update niet meer in de lijst en kan dus niet opnieuw worden geteld.</p>
+</div>
+<div class="paragraph">
+<p>De botsingsmethode blijft ongewijzigd. Ze verwijdert de geraakte haai zonder <code>SharkAvoided</code> te melden. Zo blijft de betekenis van het event precies overeenkomen met de telling.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_het_resultaat_tonen"><a class="anchor" href="#_het_resultaat_tonen"></a>Het resultaat tonen</h3>
+<div class="paragraph">
+<p>Bij iedere tekenbeurt leest <code>PlayState.Draw</code> de huidige waarde van <code>AvoidedSharks</code>. Zo verschijnt de bijgewerkte teller op het scherm. Vervang de regel die de levens toont door onderstaande regel.</p>
+</div>
+<div class="listingblock">
+<div class="title">PlayState - teller tonen</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">DrawCenteredText(spriteBatch, $"Levens: {_player.Lives} | Ontweken: {_statistics.AvoidedSharks}", Context.ScreenHeight - 50);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Geef bij game over de laatste tellerwaarde door met <code>new GameOverState(Context, _statistics.AvoidedSharks)</code>. Vervang de bestaande <code>GameOverState</code> door:</p>
+</div>
+<div class="listingblock">
+<div class="title">States/GameOverState.cs</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+
+namespace MonoGame_Pikachu.States;
+
+/// &lt;summary&gt;
+/// Eindscherm nadat de speler al zijn levens verloor.
+/// Deze state hoeft de beëindigde speelsessie niet te bewaren of te wijzigen.
+/// &lt;/summary&gt;
+public class GameOverState : AbstractState
+{
+    private readonly int _avoidedSharks;
+
+    public GameOverState(Game1 context, int avoidedSharks) : base(context)
+    {
+        _avoidedSharks = avoidedSharks;
     }
 
     public override void Update(GameTime gameTime)
     {
-        _movementStrategy.Update(this);
+        if (WasKeyPressed(Keys.S))
+            Context.ChangeState(new MenuState(Context));
+    }
+
+    public override void Draw(GameTime gameTime, SpriteBatch spriteBatch)
+    {
+        DrawCenteredText(spriteBatch, "Game over", 100);
+        DrawCenteredText(spriteBatch, $"Haaien ontweken: {_avoidedSharks}", 160);
+        DrawCenteredText(spriteBatch, "S: terug naar menu", 220);
+        DrawCenteredText(spriteBatch, "Escape: afsluiten", 340);
     }
 }</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>De haai weet nu <strong>niet meer hoe hij beweegt</strong>.</p>
+<p>Het eindscherm bewaart alleen het getal dat het toont. Het hoeft daarvoor niet de volledige afgelopen speelsessie bij te houden.</p>
 </div>
 <div class="paragraph">
-<p>Hij delegeert dat aan de strategie.</p>
+<p>Bij pauze blijven dezelfde speelstate, teller en registratie bestaan. Bij opnieuw beginnen ontstaat een nieuwe state met een nieuwe teller en één registratie. Het event en zijn ontvanger horen hier bij dezelfde sessie. Bij een event van een langer levend object kan uitschrijven met <code>-=</code> nodig zijn zodra een ontvanger niet meer mag reageren.</p>
+</div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_stap_4_gebruik_via_factory"><a class="anchor" href="#_stap_4_gebruik_via_factory"></a>Stap 4 – Gebruik via Factory</h2>
+<h2 id="patroonkeuze"><a class="anchor" href="#patroonkeuze"></a>De samenwerking in het ontwerp</h2>
 <div class="sectionbody">
+<div class="paragraph">
+<p>De strategie berekent een verplaatsing en de haai past die toe op haar positie. De spawner bewaakt het interval en de limiet. Zodra er een haai mag verschijnen, vraagt de spawner de factory om haar aan te maken. De speelstate voegt de haai toe aan haar collectie. Zo komen gegevens en bijbehorend gedrag samen (<strong>High Cohesion</strong>).</p>
+</div>
+<div class="paragraph">
+<p>De bewegingsberekening kent geen venster of toetsenbord, en de teller kent geen haaienlijst. Ze krijgen alleen de informatie die ze voor hun taak gebruiken. Dat beperkt hun afhankelijkheden (<strong>Low Coupling</strong>). Een interface of event is daarbij een middel om een concrete samenwerking te organiseren. Voor een eenvoudige, vaste samenwerking kan een parameter of gewone methodeaanroep volstaan.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_bewegingen_en_botsingen_aanpassen_en_testen"><a class="anchor" href="#_bewegingen_en_botsingen_aanpassen_en_testen"></a>Bewegingen en botsingen aanpassen en testen</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Een haai die afwisselend omhoog en omlaag zwemt, moet bijhouden wanneer ze van richting verandert. Een voorwerp dat Pikachu een leven teruggeeft, heeft bij een botsing een ander gevolg dan een haai. Met die twee situaties onderzoeken we hoe je nieuw gedrag aan de game toevoegt. Daarna wisselen we tijdens het spelen van strategie en controleren we een bewegingsberekening met vooraf gekozen waarden.</p>
+</div>
+<div class="sect2">
+<h3 id="bewegingsstijlen"><a class="anchor" href="#bewegingsstijlen"></a>Een beweging met eigen gegevens</h3>
+<div class="paragraph">
+<p>Werk een beweging uit die afwisselend schuin omhoog en omlaag gaat. De strategie bewaart zelf de verstreken tijd en de huidige bewegingsfase. <code>Shark</code> blijft de teruggegeven verplaatsing toepassen en de verticale grens bewaken.</p>
+</div>
+<div class="paragraph">
+<p>Voeg de nieuwe strategie toe aan de creatiekeuze in de factory. Maak voor iedere haai een eigen instantie: een gedeelde timer zou de bewegingen van verschillende haaien aan elkaar koppelen. Twee haaien die op verschillende momenten verschijnen, moeten hun eigen fase doorlopen. Tijdens pauze wordt de strategie niet aangeroepen en blijft haar tijd bewaard.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_tweede_contactgevolg"><a class="anchor" href="#_een_tweede_contactgevolg"></a>Een tweede contactgevolg</h3>
+<div class="paragraph">
+<p>Voeg een object toe dat bij contact één leven herstelt, tot maximaal drie levens. Het object verdwijnt na het eerste contact, ook wanneer de speler al drie levens heeft. Laat <code>Player</code> de grenzen van het aantal levens bewaken, zoals hij dat al bij <code>TakeHit</code> doet.</p>
+</div>
+<div class="paragraph">
+<p>Deze uitbreiding vraagt een eigen ontwerp voor de samenwerking tussen speler, contactobjecten en speelstate. Werk een gemeenschappelijke afspraak uit voor de verschillende contactgevolgen, zodat de contactverwerking geen reeks <code>is Shark</code>, <code>is &#8230;&#8203;</code> of switches op concrete types nodig heeft. Begin met het gevolg en het verwijderen van het object; een bestaande afbeelding volstaat.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="wisselen"><a class="anchor" href="#wisselen"></a>Een strategie tijdens het spelen vervangen</h3>
+<div class="paragraph">
+<p>Een strategie kan worden vervangen terwijl de haai haar positie, texture en schaal behoudt. Tot nu toe was de strategiereferentie <code>readonly</code>, omdat de game geen wissel nodig had. Voor deze uitbreiding vervang je het veld in <code>Shark</code> door <code>private IMovementStrategy _movementStrategy;</code> en voeg je toe:</p>
+</div>
 <div class="listingblock">
+<div class="title">Shark - strategie veranderen</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public Shark Create(Texture2D texture, float x, float y)
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public void ChangeMovement(IMovementStrategy movementStrategy)
 {
-    // Typisch zou je hier de movementStrategy meekrijgen, maar om het voorbeeld eenvoudig te houden maken we een
-    // willekeurig getal
-    IMovementStrategy movementStrategy;
-
-    if (Random.Shared.Next(2) == 0)
-    {
-        movementStrategy = new StraightMovementStrategy();
-    }
-    else
-    {
-        movementStrategy = new DiagonalMovement();
-    }
-
-    return new Shark(texture, new Vector2(x, y), movementStrategy);
+    ArgumentNullException.ThrowIfNull(movementStrategy);
+    _movementStrategy = movementStrategy;
 }</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Nu kunnen we eenvoudig variëren:</p>
+<p>De methode maakt de bedoeling van de wijziging duidelijk en bewaakt dat de haai altijd een strategie heeft. Voeg in <code>PlayState.Update</code>, vóór <code>UpdateEnemies(gameTime)</code>, de volgende code toe. Voeg ook <code>using MonoGame_Pikachu.Movement;</code> toe als die nog ontbreekt:</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>verschillende snelheden</p>
-</li>
-<li>
-<p>verschillende bewegingen</p>
-</li>
-<li>
-<p>combinaties</p>
-</li>
-</ul>
+<div class="listingblock">
+<div class="title">PlayState - bestaande haaien een andere beweging geven</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">if (WasKeyPressed(Keys.D1))
+{
+    foreach (var shark in _sharks)
+        shark.ChangeMovement(new StraightMovementStrategy());
+}
+else if (WasKeyPressed(Keys.D2))
+{
+    foreach (var shark in _sharks)
+        shark.ChangeMovement(new DiagonalMovementStrategy());
+}</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>zonder de <code>Shark</code> klasse aan te passen.</p>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_strategy_vs_state_waarom_hier_strategy"><a class="anchor" href="#_strategy_vs_state_waarom_hier_strategy"></a>Strategy vs State – waarom hier Strategy?</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>Op het eerste zicht lijkt dit probleem ook oplosbaar met het state pattern.</p>
+<p>Een nieuwe toetsdruk veroorzaakt één wissel. Met <code>IsKeyDown</code> zou het vasthouden bij iedere update nieuwe strategieobjecten maken. Een strategie met een eigen timer zou daardoor telkens opnieuw beginnen.</p>
 </div>
 <div class="paragraph">
-<p>We zouden kunnen zeggen:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>de haai zit in <code>StraightState</code></p>
-</li>
-<li>
-<p>of in <code>DiagonalState</code></p>
-</li>
-</ul>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_waarom_is_dit_dan_géén_goede_state_case"><a class="anchor" href="#_waarom_is_dit_dan_géén_goede_state_case"></a>Waarom is dit dan géén goede State case?</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>Het verschil zit niet in de code, maar in de <strong>betekenis</strong>.</p>
-</div>
-<div class="sect2">
-<h3 id="_wat_is_een_state"><a class="anchor" href="#_wat_is_een_state"></a>Wat is een state?</h3>
-<div class="paragraph">
-<p>Een state stelt een <strong>toestand van een object</strong> voor.</p>
-</div>
-<div class="paragraph">
-<p>Typisch:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>een vijand die idle → chase → attack gaat</p>
-</li>
-<li>
-<p>een speler die springt → valt → landt</p>
-</li>
-<li>
-<p>een game die menu → play → pause gaat</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Belangrijk:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-States veranderen tijdens de levensduur van het object.
-</blockquote>
-</div>
-<div class="paragraph">
-<p>Er is meestal:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>overgangslogica</p>
-</li>
-<li>
-<p>afhankelijkheid van input of events</p>
-</li>
-</ul>
+<p>De nieuwe instantie wordt binnen de lus gemaakt, zodat iedere haai haar eigen strategie krijgt. De wijziging geldt alleen voor de bestaande haaien. De factory blijft bepalen welke strategie een nieuwe haai krijgt. Tijdens pauze wordt <code>PlayState.Update</code> niet uitgevoerd en vindt deze wissel niet plaats.</p>
 </div>
 </div>
 <div class="sect2">
-<h3 id="_wat_gebeurt_er_bij_onze_haai"><a class="anchor" href="#_wat_gebeurt_er_bij_onze_haai"></a>Wat gebeurt er bij onze haai?</h3>
+<h3 id="controleren"><a class="anchor" href="#controleren"></a>Een berekening afzonderlijk controleren</h3>
 <div class="paragraph">
-<p>Bij de haai:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>hij is gewoon een haai</p>
-</li>
-<li>
-<p>hij blijft een haai</p>
-</li>
-<li>
-<p>zijn gedrag verandert niet tijdens runtime - dit kan in principe wel, maar is niet de focus</p>
-</li>
-</ul>
+<p>De strategie gebruikt geen texture, toetsenbord of venster. We kunnen haar berekening dus rechtstreeks aanroepen. Bij snelheid <code>120</code> geeft een halve seconde een verplaatsing van <code>(-60, 0)</code>. Zonder verstreken tijd blijft de verplaatsing nul.</p>
 </div>
 <div class="paragraph">
-<p>We kiezen enkel bij creatie:</p>
+<p>Met <code>Debug.Assert</code> kan de code een verwachte uitkomst vergelijken met het resultaat. Voeg voor een korte proef <code>using System.Diagnostics;</code> en <code>using MonoGame_Pikachu.Movement;</code> toe aan <code>Game1.cs</code>. Plaats dit fragment tijdelijk in <code>Initialize</code>, na <code>base.Initialize()</code>:</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>deze haai beweegt recht</p>
-</li>
-<li>
-<p>deze haai beweegt diagonal</p>
-</li>
-</ul>
+<div class="listingblock">
+<div class="title">Game1 - bewegingsberekening controleren</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">IMovementStrategy movement = new StraightMovementStrategy();
+Vector2 displacement = movement.GetDisplacement(120f, 0.5f);
+Debug.Assert(displacement == new Vector2(-60, 0));
+Debug.Assert(movement.GetDisplacement(120f, 0f) == Vector2.Zero);</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>Er zijn:</p>
+<p>Voer de game uit in de Debug-configuratie. Een mislukte <code>Debug.Assert</code> meldt dat de voorwaarde niet klopt. Deze proef gebruikt waarden die exact als deze kommagetallen kunnen worden voorgesteld. Bij andere berekeningen kunnen afrondingsverschillen een vergelijking met een kleine tolerantie nodig maken.</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>geen transitions</p>
-</li>
-<li>
-<p>geen events die gedrag veranderen</p>
-</li>
-<li>
-<p>geen “toestanden” in de betekenis van een lifecycle</p>
-</li>
-</ul>
+<div class="paragraph">
+<p>De aanroepen tonen dat de bewegingsberekening zelfstandig bruikbaar is. Ze bewijzen niet dat de hele game correct samenwerkt: pauzeren hangt er bijvoorbeeld ook van af dat <code>PlayState</code> niet wordt bijgewerkt. Verwijder na de proef de tijdelijke aanroepen uit <code>Initialize</code>.</p>
 </div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_wanneer_zou_state_wél_logisch_zijn"><a class="anchor" href="#_wanneer_zou_state_wél_logisch_zijn"></a>Wanneer zou State wél logisch zijn?</h2>
+<h2 id="zelfstandig"><a class="anchor" href="#zelfstandig"></a>Oefeningen</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Als we dit zouden hebben:</p>
+<p>Vertrek van de game met twee bewegingsstrategieën, twee moeilijkheidsgraden en één ontvanger voor <code>SharkAvoided</code>.</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>haai start met rechte beweging</p>
-</li>
-<li>
-<p>bij bepaalde conditie → diagonal</p>
-</li>
-<li>
-<p>bij andere conditie → versnellen</p>
-</li>
-<li>
-<p>bij collision → andere reactie</p>
-</li>
-</ul>
+<div class="sect2">
+<h3 id="_een_haai_die_schuin_naar_linksboven_zwemt"><a class="anchor" href="#_een_haai_die_schuin_naar_linksboven_zwemt"></a>Een haai die schuin naar linksboven zwemt</h3>
+<div class="paragraph">
+<p>Voeg een bewegingsstrategie toe die een haai schuin naar linksboven laat zwemmen. Laat de factory bij het aanmaken van een haai uit de drie bewegingen kiezen. Een haai met de nieuwe strategie moet bij de bovenrand verder naar links zwemmen. Gebruik daarvoor de bestaande <code>Shark.Update</code>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_derde_configuratie"><a class="anchor" href="#_een_derde_configuratie"></a>Een derde configuratie</h3>
+<div class="paragraph">
+<p>Voeg een configuratie toe met snellere haaien en een korter spawninterval. Voeg in het menu een toets toe die met die configuratie een speelsessie maakt. De bestaande speler, haai, factory en bewegingsstrategieën blijven bruikbaar. Opnieuw beginnen vanuit pauze behoudt de gekozen instellingen, terwijl de levens en de spawnteller opnieuw beginnen.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_een_tweede_ontvanger"><a class="anchor" href="#_een_tweede_ontvanger"></a>Een tweede ontvanger</h3>
+<div class="paragraph">
+<p>Maak een afzonderlijke ontvanger die bij <code>SharkAvoided</code> een bericht schrijft met <code>System.Diagnostics.Debug.WriteLine("Pikachu heeft een haai ontweken.");</code>. Tijdens een Debug-uitvoering verschijnt dat bericht in het uitvoervenster van Visual Studio. Gebruik een methode met dezelfde parameters als de bestaande ontvanger en registreer haar eenmaal in de constructor van <code>PlayState</code>.</p>
 </div>
 <div class="paragraph">
-<p>Dan krijgen we:</p>
+<p>De teller en de nieuwe ontvanger reageren op dezelfde melding. De opruimmethode en <code>Shark</code> veranderen niet. Laat daarna de registratie van de tweede ontvanger weg: de oorspronkelijke teller blijft werken. Hiermee wordt zichtbaar dat het melden van een gebeurtenis en het reageren erop afzonderlijke verantwoordelijkheden zijn.</p>
 </div>
-<div class="ulist">
-<ul>
-<li>
-<p>transitions</p>
-</li>
-<li>
-<p>lifecycle</p>
-</li>
-<li>
-<p>toestand van het object</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Dan wordt State wél logisch.</p>
-</div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_samenvatting"><a class="anchor" href="#_samenvatting"></a>Samenvatting</h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>Kernidee:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-De haai weet <strong>dat</strong> hij beweegt, maar niet <strong>hoe</strong> hij beweegt.
-</blockquote>
-</div>
-<div class="paragraph">
-<p>Dit is een typisch voorbeeld van het Strategy Pattern:</p>
-</div>
-<div class="ulist">
-<ul>
-<li>
-<p>gedrag wordt losgekoppeld van de klasse</p>
-</li>
-<li>
-<p>gedrag wordt uitwisselbaar</p>
-</li>
-<li>
-<p>de juiste strategie wordt gekozen bij creatie</p>
-</li>
-</ul>
-</div>
-<div class="paragraph">
-<p>Belangrijk onderscheid:</p>
-</div>
-<div class="quoteblock">
-<blockquote>
-State = gedrag op basis van veranderende toestand.
-Strategy = uitwisselbaar gedrag gekozen door configuratie of creatie.
-</blockquote>
-</div>
-<div class="paragraph">
-<p>In deze les gebruiken we Strategy omdat we <strong>variatie in gedrag</strong> modelleren, niet een <strong>toestand van het object</strong>.</p>
 </div>
 </div>
 </div>

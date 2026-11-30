@@ -99,10 +99,10 @@
     <a class="nav-link" href="31-monogame-statemachine.html">State pattern</a>
   </li>
       <li class="nav-item is-active" data-depth="2">
-    <a class="nav-link" href="32-monogame-more_oo.html">Objectgeoriënteerd</a>
+    <a class="nav-link" href="32-monogame-more_oo.html">Spelobjecten en samenwerking</a>
   </li>
       <li class="nav-item is-active" data-depth="2">
-    <a class="nav-link" href="33-monogame-strategy.html">Strategy</a>
+    <a class="nav-link" href="33-monogame-strategy.html">Gedrag en gebeurtenissen</a>
   </li>
 </ul>
   </li>
@@ -373,7 +373,7 @@ Open <a href="https://refactoring.guru/design-patterns/state">State op Refactori
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>AbstractState</code></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Definieert het gemeenschappelijke contract voor bijwerken en tekenen. Bewaart een verwijzing naar de context en bundelt de gedeelde toetsenbordhulpjes.</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Definieert het gemeenschappelijke contract voor bijwerken en tekenen. Geeft de states toegang tot de context en bevat de gedeelde methoden voor toetsen uitlezen en tekst centreren.</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>MenuState</code></p></td>
@@ -474,20 +474,7 @@ public Texture2D BackgroundTexture =&gt; _backgroundTexture;</code></pre>
 <p>Een getter maakt het achterliggende MonoGame-object niet onveranderlijk. De afspraak blijft dat states deze resources gebruiken om te tekenen; <code>Game1</code> en zijn contentbeheer verzorgen hun levensduur. Een state laadt of verwijdert de gedeelde textures niet bij iedere overgang.</p>
 </div>
 <div class="paragraph">
-<p>Ook de berekening voor gecentreerde tekst hebben zowel het menu als de pauzestand nodig. Ze gebruikt de font en vensterbreedte die <code>Game1</code> kent. Vervang de bestaande private methode door deze publieke versie, of voeg ze toe als je deze oefening nog niet had:</p>
-</div>
-<div class="listingblock">
-<div class="title">Game1 - tekstpositie</div>
-<div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">public Vector2 GetCenteredTextPosition(string text)
-{
-    float textWidth = _spriteFont.MeasureString(text).X;
-    return new Vector2((ScreenWidth - textWidth) / 2f, 0);
-}</code></pre>
-</div>
-</div>
-<div class="paragraph">
-<p>Behoud <code>Extensions/SpriteBatchExtensions.cs</code>. De toestanden hieronder gebruiken de <code>DrawString</code>-overload uit de Should-oefening. Heb je die nog niet, voeg dan deze methode <strong>binnen de bestaande extensieklasse</strong> toe:</p>
+<p>In de volgende stap gebruiken we de font en de vensterbreedte om tekst te centreren. Daarvoor hergebruiken we de <code>DrawString</code>-overload uit de Should-oefening van les 8. Heb je die oefening overgeslagen, voeg dan deze methode toe aan de bestaande klasse in <code>Extensions/SpriteBatchExtensions.cs</code>.</p>
 </div>
 <div class="listingblock">
 <div class="title">SpriteBatchExtensions - tekst zonder kleurargument</div>
@@ -504,7 +491,7 @@ public Texture2D BackgroundTexture =&gt; _backgroundTexture;</code></pre>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_stap_2_een_contract_voor_iedere_toestand"><a class="anchor" href="#_stap_2_een_contract_voor_iedere_toestand"></a>Stap 2 - Een contract voor iedere toestand</h2>
+<h2 id="abstract-state"><a class="anchor" href="#abstract-state"></a>Stap 2 - Een contract voor iedere toestand</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Welke vragen moet <code>Game1</code> aan iedere actieve toestand kunnen stellen? Bij iedere update: verwerk de invoer en werk de toestand bij. Bij iedere tekenbeurt: teken wat bij deze toestand hoort.</p>
@@ -522,6 +509,7 @@ public Texture2D BackgroundTexture =&gt; _backgroundTexture;</code></pre>
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using MonoGame_Pikachu.Extensions;
 
 namespace MonoGame_Pikachu.States;
 
@@ -543,6 +531,17 @@ public abstract class AbstractState
 
     protected bool IsKeyDown(Keys firstKey, Keys secondKey)
         =&gt; IsKeyDown(firstKey) || IsKeyDown(secondKey);
+
+    protected void DrawCenteredText(SpriteBatch spriteBatch, string text, float y)
+    {
+        float textWidth = Context.SpriteFont.MeasureString(text).X;
+        var position = new Vector2((Context.ScreenWidth - textWidth) / 2f, y);
+
+        // Een kleine schaduw houdt de tekst ook boven het water leesbaar.
+        spriteBatch.DrawString(Context.SpriteFont, text,
+            position + new Vector2(2, 2), Color.Black);
+        spriteBatch.DrawString(Context.SpriteFont, text, position);
+    }
 }</code></pre>
 </div>
 </div>
@@ -551,6 +550,9 @@ public abstract class AbstractState
 </div>
 <div class="paragraph">
 <p>Een interface zou het contract ook kunnen beschrijven. We kiezen hier een abstracte klasse omdat we daarnaast de contextreferentie en toetsenbordhulpjes willen delen. Die hulpjes blijven polling: ze vragen of een toets <strong>nu</strong> ingedrukt is. We schakelen niet over naar MAUI-events of commands.</p>
+</div>
+<div class="paragraph">
+<p>Menu en pauze tonen allebei gecentreerde tekst. Elke state kiest de boodschap en de hoogte op het scherm. De geërfde methode <code>DrawCenteredText</code> meet de tekst, berekent de X-positie en tekent de regel met de ontvangen <code>SpriteBatch</code>.</p>
 </div>
 <div class="paragraph">
 <p>De constructor ontvangt de context van buitenaf, zoals een service in de MAUI-lessen haar dependency via een constructor ontving. Daarvoor is geen DI-container nodig. Met <code>protected</code> kunnen afgeleide states de context en hulpjes gebruiken. De contextreferentie krijgt alleen in de constructor een waarde en heeft geen publieke setter.</p>
@@ -575,7 +577,7 @@ public abstract class AbstractState
 <h2 id="_stap_3_het_menu_via_een_state_tekenen"><a class="anchor" href="#_stap_3_het_menu_via_een_state_tekenen"></a>Stap 3 - Het menu via een state tekenen</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>We beginnen met het kleinste zichtbare onderdeel. Het menu kent nog geen spelerposities of vijandencollectie. Het heeft alleen de geladen font en een tekstpositie nodig.</p>
+<p>We beginnen met het kleinste zichtbare onderdeel. Het menu toont één boodschap. Daarvoor gebruikt het de tekenmethode uit <code>AbstractState</code>.</p>
 </div>
 <div class="paragraph">
 <p>Maak <code>States/MenuState.cs</code> met onderstaande inhoud. De update doet in deze tussenstap bewust nog niets: <code>PlayState</code> bestaat nog niet. De startovergang volgt in stap 4.</p>
@@ -585,7 +587,6 @@ public abstract class AbstractState
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using MonoGame_Pikachu.Extensions;
 
 namespace MonoGame_Pikachu.States;
 
@@ -602,8 +603,7 @@ public class MenuState : AbstractState
 
     public override void Draw(GameTime gameTime, SpriteBatch spriteBatch)
     {
-        string menuText = "Druk op enter om te beginnen";
-        spriteBatch.DrawString(Context.SpriteFont, menuText, Context.GetCenteredTextPosition(menuText));
+        DrawCenteredText(spriteBatch, "Druk op enter om te beginnen", 180);
     }
 }</code></pre>
 </div>
@@ -637,7 +637,7 @@ public class MenuState : AbstractState
 <p>Voeg <code>ChangeState</code> toe en vervang <code>Initialize</code>, <code>Update</code> en <code>Draw</code> door de versies hieronder.</p>
 </li>
 <li>
-<p>Behoud <code>LoadContent</code>, de getters, de teksthelper en voorlopig de oude spelhelpers en hun velden.</p>
+<p>Behoud <code>LoadContent</code>, de getters en voorlopig de oude spelhelpers en hun velden.</p>
 </li>
 </ol>
 </div>
@@ -1108,7 +1108,6 @@ private void DrawBackground(SpriteBatch spriteBatch)
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using MonoGame_Pikachu.Extensions;
 
 namespace MonoGame_Pikachu.States;
 
@@ -1222,8 +1221,8 @@ public class PauseState : AbstractState
 {
     _previousState.Draw(gameTime, spriteBatch);
 
-    string pauseText = "Pause. Druk op enter om door te doen";
-    spriteBatch.DrawString(Context.SpriteFont, pauseText, Context.GetCenteredTextPosition(pauseText));
+    DrawCenteredText(spriteBatch, "Pauze", 20);
+    DrawCenteredText(spriteBatch, "Enter: hervatten", 80);
 }</code></pre>
 </div>
 </div>
@@ -1295,6 +1294,9 @@ Pauzeren stopt de game loop niet. MonoGame blijft <code>Game1.Update</code> en <
 </li>
 <li>
 <p>de oude toetsenbordhulpjes; states gebruiken de helpers uit <code>AbstractState</code>;</p>
+</li>
+<li>
+<p>je oude methode voor tekstcentrering, bijvoorbeeld <code>GetCenteredTextPosition</code>, als je de centreeroefening uit les 8 maakte.</p>
 </li>
 <li>
 <p>de berekening van <code>_backgroundScale</code> uit <code>LoadContent</code>; de constructor van <code>PlayState</code> berekent die nu.</p>
@@ -1393,12 +1395,6 @@ public class Game1 : Game
 
         _spriteBatch.End();
         base.Draw(gameTime);
-    }
-
-    public Vector2 GetCenteredTextPosition(string text)
-    {
-        float textWidth = _spriteFont.MeasureString(text).X;
-        return new Vector2((ScreenWidth - textWidth) / 2f, 0);
     }
 }</code></pre>
 </div>
@@ -1577,7 +1573,7 @@ public class Game1 : Game
 <p>Laat <code>Enter</code> vanuit het menu nog steeds een nieuw spel starten. Als meerdere toetsen ingedrukt zijn, mag één update hoogstens één overgang uitvoeren.</p>
 </li>
 <li>
-<p>Houd de tekst leesbaar binnen het venster. Je kunt korte regels afzonderlijk tekenen en de tekstpositie per regel een andere Y-waarde geven.</p>
+<p>Teken elke regel met <code>DrawCenteredText</code>. Kies per regel een andere Y-waarde zodat alle tekst leesbaar is.</p>
 </li>
 <li>
 <p>Laat <code>Game1.Update</code> en <code>Game1.Draw</code> ongewijzigd. Verklaar waarom <code>Game1</code> geen extra tak voor deze nieuwe state nodig heeft.</p>
@@ -1601,23 +1597,17 @@ Gebruik <code>MenuState</code> als voorbeeld van de samenwerking, niet als een t
 </div>
 </div>
 <div class="sect2">
-<h3 id="_should_een_voorlopig_game_overscherm"><a class="anchor" href="#_should_een_voorlopig_game_overscherm"></a>Should - Een voorlopig game-overscherm</h3>
+<h3 id="_should_het_game_overscherm_voorbereiden"><a class="anchor" href="#_should_het_game_overscherm_voorbereiden"></a>Should - Het game-overscherm voorbereiden</h3>
 <div class="ulist">
 <ul>
 <li>
-<p>Voeg <code>GameOverState</code> toe. Laat voorlopig alleen tijdens het spelen de toets <code>G</code> naar deze state gaan. Dit is een testovergang; botsingen en levens komen later.</p>
+<p>Voeg <code>GameOverState</code> toe als eindscherm voor de volgende les. Daar zal <code>PlayState</code> het scherm openen zodra de speler zijn laatste leven verliest.</p>
 </li>
 <li>
-<p>Toon een game-over-boodschap en vermeld dat <code>S</code> terugkeert naar het menu, zoals afgesproken in het einddoel van de lessenreeks.</p>
+<p>Toon met de geladen font de tekst <code>Game over</code> en daaronder <code>S: terug naar menu</code>.</p>
 </li>
 <li>
-<p>Laat een volgende <code>Enter</code> in het menu een <strong>nieuwe</strong> <code>PlayState</code> maken. De speler begint op zijn beginpositie, de vijandencollectie is leeg en de spawnteller begint opnieuw.</p>
-</li>
-<li>
-<p>Hergebruik de geladen textures en font. Een nieuwe speelsessie vraagt geen nieuw <code>Game1</code>-object en geen nieuwe contentbuild.</p>
-</li>
-<li>
-<p>Controleer dat <code>G</code> in menu, pauze en uitleg geen game over veroorzaakt. De betekenis van invoer hoort bij de actieve toestand.</p>
+<p>Laat <code>S</code> vanuit dit scherm terugkeren naar het menu. Met <code>Enter</code> begint de speler daar een nieuwe speelsessie.</p>
 </li>
 </ul>
 </div>
