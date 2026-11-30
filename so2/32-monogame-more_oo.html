@@ -271,6 +271,9 @@ public abstract class Sprite
 </div>
 </div>
 <div class="paragraph">
+<p>Met alleen <code>{ get; }</code> mag de constructor van <code>Sprite</code> de waarde al toekennen met <code>Texture = texture;</code>. Omdat <code>Shark</code> de texture via <code>base(&#8230;&#8203;)</code> aan die constructor doorgeeft, is <code>init</code> hier overbodig.</p>
+</div>
+<div class="paragraph">
 <p><code>Position</code> heeft een private setter. Afgeleide klassen gebruiken <code>Move(deltaX, deltaY)</code> om de positie te veranderen. Zo verplaatst <code>Move(-10, 0)</code> een sprite tien pixels naar links vanaf haar huidige positie. Met <code>SetPosition</code> geven ze een nieuwe positie op. <code>Width</code> en <code>Height</code> volgen uit de texture en de schaal.</p>
 </div>
 <div class="paragraph">
