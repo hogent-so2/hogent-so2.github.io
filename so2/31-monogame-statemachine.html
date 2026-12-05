@@ -102,7 +102,7 @@
     <a class="nav-link" href="32-monogame-more_oo.html">Spelobjecten en samenwerking</a>
   </li>
       <li class="nav-item is-active" data-depth="2">
-    <a class="nav-link" href="33-monogame-strategy.html">Gedrag en gebeurtenissen</a>
+    <a class="nav-link" href="33-monogame-strategy.html">Strategy en Factory</a>
   </li>
 </ul>
   </li>
@@ -171,7 +171,7 @@ Startcode nodig? Je vindt de code van vorige les op <a href="https://github.com/
 <p>Start eerst je game. Controleer het menu, de pijltjestoetsen en <code>ZQSD</code>, het verschijnen van haaien, pauzeren met <code>P</code>, hervatten met <code>Enter</code> en afsluiten met <code>Escape</code>. Tijdens pauze blijven de wereld en de spawnteller bewaard.</p>
 </div>
 <div class="paragraph">
-<p>De <strong>Must</strong>-oefeningen uit de vorige les vormen onze gezamenlijke basis: de speler blijft binnen het venster, volledig verdwenen haaien worden verwijderd en er bestaan maximaal acht haaien tegelijk. Bespreek deze regels aan de hand van je code voordat we verantwoordelijkheden verplaatsen.</p>
+<p>We vertrekken van de <strong>Must</strong>-oefeningen uit de vorige les. De speler blijft binnen het venster, volledig verdwenen haaien worden verwijderd en er bestaan maximaal acht haaien tegelijk. Zoek in je code waar je elk van die regels toepast. Zo kun je straks volgen naar welke klasse de verantwoordelijkheid verhuist.</p>
 </div>
 <table class="tableblock frame-all grid-all stretch">
 <colgroup>
@@ -536,10 +536,6 @@ public abstract class AbstractState
     {
         float textWidth = Context.SpriteFont.MeasureString(text).X;
         var position = new Vector2((Context.ScreenWidth - textWidth) / 2f, y);
-
-        // Een kleine schaduw houdt de tekst ook boven het water leesbaar.
-        spriteBatch.DrawString(Context.SpriteFont, text,
-            position + new Vector2(2, 2), Color.Black);
         spriteBatch.DrawString(Context.SpriteFont, text, position);
     }
 }</code></pre>

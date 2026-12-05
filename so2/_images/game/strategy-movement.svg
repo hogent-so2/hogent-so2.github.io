@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 455" width="920" height="455" role="img" aria-labelledby="title desc">
   <title id="title">Een haai gebruikt een bewegingsstrategie</title>
-  <desc id="desc">Shark bewaart een IMovementStrategy en past de berekende verplaatsing toe. StraightMovementStrategy en DiagonalMovementStrategy implementeren die interface.</desc>
+  <desc id="desc">Shark vraagt met GetMovement hoeveel de haai opschuift en past haar positie aan. De gekozen strategie laat de haai rechtdoor of schuin zwemmen.</desc>
   <defs>
     <marker id="reference" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M1 1 L10 6 L1 11" fill="none" stroke="#405a79" stroke-width="2"/>
@@ -25,16 +25,16 @@
   <text class="name" x="180" y="55" text-anchor="middle">Shark</text>
   <line class="rule" x1="25" y1="70" x2="335" y2="70"/>
   <text class="member" x="45" y="100">_movementStrategy</text>
-  <text class="member" x="45" y="128">Update(gameTime, height)</text>
-  <text class="label" x="45" y="160">Past de verplaatsing toe</text>
-  <text class="label" x="45" y="183">op haar eigen positie</text>
+  <text class="member" x="45" y="128">Update(gameTime, screenHeight)</text>
+  <text class="label" x="45" y="160">Vraagt hoeveel de haai opschuift</text>
+  <text class="label" x="45" y="183">en past haar positie aan</text>
 
   <rect class="box" x="535" y="25" width="360" height="170" rx="4"/>
   <rect x="536" y="26" width="358" height="44" rx="3" fill="#f0eafa"/>
   <text class="name" x="715" y="55" text-anchor="middle">IMovementStrategy</text>
   <line class="rule" x1="535" y1="70" x2="895" y2="70"/>
   <text class="label" x="555" y="100">«interface»</text>
-  <text class="member" x="555" y="130">GetDisplacement(speed,</text>
+  <text class="member" x="555" y="130">GetMovement(speed,</text>
   <text class="member" x="555" y="155">    elapsedSeconds) : Vector2</text>
   <path class="relation" d="M335 110 H535" marker-end="url(#reference)"/>
   <text class="label" x="435" y="94" text-anchor="middle">gebruikt</text>
@@ -48,13 +48,13 @@
   <rect x="121" y="306" width="328" height="44" rx="3" fill="#eaf1f9"/>
   <text class="name" x="285" y="335" text-anchor="middle">StraightMovementStrategy</text>
   <line class="rule" x1="120" y1="350" x2="450" y2="350"/>
-  <text class="member" x="140" y="380">GetDisplacement(...)</text>
-  <text class="label" x="140" y="409">Berekent recht naar links</text>
+  <text class="member" x="140" y="380">GetMovement(...)</text>
+  <text class="label" x="140" y="409">Recht naar links</text>
 
   <rect class="box" x="535" y="305" width="360" height="125" rx="4"/>
   <rect x="536" y="306" width="358" height="44" rx="3" fill="#eaf1f9"/>
   <text class="name" x="715" y="335" text-anchor="middle">DiagonalMovementStrategy</text>
   <line class="rule" x1="535" y1="350" x2="895" y2="350"/>
-  <text class="member" x="555" y="380">GetDisplacement(...)</text>
-  <text class="label" x="555" y="409">Berekent schuin naar links en beneden</text>
+  <text class="member" x="555" y="380">GetMovement(...)</text>
+  <text class="label" x="555" y="409">Schuin naar linksonder</text>
 </svg>
