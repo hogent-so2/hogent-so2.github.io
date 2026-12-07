@@ -162,10 +162,10 @@
 <p>Er komt een tweede vijand bij: een kwal.</p>
 </li>
 <li>
-<p>De speler krijgt een score.</p>
+<p>De speler krijgt een score: elke vijand die hij ontwijkt, levert punten op.</p>
 </li>
 <li>
-<p>Een kwal bijt niet, ze prikt. Dat kost geen leven, maar wel punten.</p>
+<p>Met die score kunnen we een botsing met een kwal anders maken dan een botsing met een haai. Een haai bijt en dat kost een leven. Een kwal prikt: de speler houdt zijn levens, maar verliest punten van zijn score.</p>
 </li>
 </ol>
 </div>
@@ -212,14 +212,20 @@
 <div class="paragraph">
 <p>Een <code>List</code> heeft daar een methode voor: <code>RemoveAll</code>. Je geeft een voorwaarde mee. Elk element waarvoor die voorwaarde <code>true</code> is, verdwijnt uit de lijst.</p>
 </div>
+<div class="paragraph">
+<p>Vervang de <code>for</code>-lus in de methode door die ene regel. De naam van de methode en de aanroep in <code>Update</code> blijven zoals ze zijn.</p>
+</div>
 <div class="listingblock">
-<div class="title">PlayState.Update, meteen na HandleCollisions()</div>
+<div class="title">PlayState</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">_sharks.RemoveAll(shark =&gt; shark.IsOutsideLeftEdge);</code></pre>
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void RemoveEnemiesOutsideWindow()
+{
+    _sharks.RemoveAll(shark =&gt; shark.IsOutsideLeftEdge);
+}</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Het stuk <code>shark =&gt; shark.IsOutsideLeftEdge</code> lees je als: "voor elke haai in de lijst: is deze haai links uit beeld?". Deze regel vervangt de aanroep van <code>RemoveEnemiesOutsideWindow()</code>. De methode zelf mag weg.</p>
+<p>Het stuk <code>shark =&gt; shark.IsOutsideLeftEdge</code> lees je als: "voor elke haai in de lijst: is deze haai links uit beeld?".</p>
 </div>
 <div class="paragraph">
 <p>De haai weet zelf of ze uit beeld is, want zij kent haar positie en haar breedte. <code>PlayState</code> houdt de lijst bij en verwijdert de haai. Zo doet elke klasse het werk waarvoor ze de gegevens heeft.</p>
@@ -1032,12 +1038,12 @@ public abstract int Points { get; }</code></pre>
 <div class="sect2">
 <h3 id="_punten_geven_bij_het_verwijderen"><a class="anchor" href="#_punten_geven_bij_het_verwijderen"></a>Punten geven bij het verwijderen</h3>
 <div class="paragraph">
-<p>Een vijand is ontweken zodra hij links uit beeld zwemt. Dat is precies het moment waarop <code>PlayState</code> hem uit de lijst verwijdert. Vlak voor het verwijderen geven we de punten.</p>
+<p>Een vijand is ontweken zodra hij links uit beeld zwemt. Dat is precies het moment waarop <code>PlayState</code> hem uit de lijst verwijdert. Dat gebeurt in de methode <code>RemoveEnemiesOutsideWindow</code>, die we in het begin van deze les tot één regel hebben ingekort. Vlak voor die regel geven we de punten.</p>
 </div>
 <div class="listingblock">
 <div class="title">PlayState</div>
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void RemoveDodgedEnemies()
+<pre class="highlightjs highlight"><code class="language-csharp hljs" data-lang="csharp">private void RemoveEnemiesOutsideWindow()
 {
     // Een vijand die links uit beeld zwemt, is ontweken en levert punten op.
     foreach (var enemy in _enemies)
@@ -1051,7 +1057,7 @@ public abstract int Points { get; }</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>In <code>Update</code> vervangen we de losse regel met <code>RemoveAll</code> door een aanroep van <code>RemoveDodgedEnemies()</code>.</p>
+<p>De lus is nieuw. De laatste regel stond er al. In <code>Update</code> verandert niets: daar staat nog steeds de aanroep <code>RemoveEnemiesOutsideWindow()</code>.</p>
 </div>
 <div class="paragraph">
 <p>Kijk naar <code>enemy.Points</code>. <code>PlayState</code> vraagt niet of het een haai of een kwal is. Het vraagt de punten en krijgt 10 of 5, afhankelijk van het object. Dat is <strong>polymorfisme</strong>: dezelfde vraag, een ander antwoord per soort.</p>
